@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getDeviceId } from "@/lib/session";
+import { requireUser } from "@/lib/identity";
 import { getState, getProgress } from "@/lib/repo";
 import { getProgram, resolveDay } from "@/lib/programs";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Tickets" };
 
 export default async function ProgressPage() {
-  const deviceId = await getDeviceId();
-  const [state, progress] = await Promise.all([getState(deviceId), getProgress(deviceId)]);
+  const user = await requireUser();
+  const [state, progress] = await Promise.all([getState(user.id), getProgress(user.id)]);
   const weights = progress.weights;
   const kgs = weights.map((w) => w.kg);
   const first = kgs[0];

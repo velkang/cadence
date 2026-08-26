@@ -9,12 +9,6 @@ published maintenance windows, not gaps.
 Exercise illustrations come from [`@bryllim/workout-guide`](https://github.com/bryllim/workout-guide)
 (302 exercises × 3 frames).
 
-## Requirements
-
-- Node.js ≥ 20.9
-- pnpm 11 (pinned via `packageManager`)
-- An external MongoDB instance (Atlas or self-hosted) — there is no embedded fallback
-
 ## Setup
 
 ```bash
@@ -27,10 +21,11 @@ Open http://localhost:3000.
 
 ### Environment
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `MONGODB_URI` | yes | External MongoDB connection string. Never logged. |
-| `MONGODB_DB_NAME` | no | Database name inside the cluster. Defaults to `cadence`. |
+| Variable             | Required | Purpose                                                  |
+| -------------------- | -------- | -------------------------------------------------------- |
+| `MONGODB_URI`        | yes      | External MongoDB connection string. Never logged.        |
+| `MONGODB_DB_NAME`    | no       | Database name inside the cluster. Defaults to `cadence`. |
+| `BETTER_AUTH_SECRET` | yes      | Signing secret for auth sessions.                        |
 
 ## Commands
 
@@ -88,17 +83,13 @@ pnpm test   # set MONGODB_URI to include integration tests
   completed; submitted exercises must match that day's prescription; planned sets are
   server-owned. Active cycles are pinned to the plan version and tier they started on,
   so engine upgrades never move goalposts mid-block.
-- Completions are `completed` (all sets) or `partial` (some sets). Zero-set workouts
-  are rejected.
-- Identity is a single-user device cookie (`cadence_device`, httpOnly). There is no
-  auth: anyone with the cookie is the user. Do not deploy this publicly expecting
-  multi-user isolation.
+- Completions are `completed` (all sets) or `partial` (some sets). Zero-set workouts are rejected.
 
 ## Production checklist
 
 1. `MONGODB_URI` points at the external cluster; `MONGODB_DB_NAME` is set explicitly.
-2. Serve over HTTPS — the device cookie gains `secure` automatically when the request
-   is https (`x-forwarded-proto` aware).
+2. Serve over HTTPS — session cookies gain `secure` automatically when the request
+   is https (`x-forwarded-proto` aware). Set a strong `BETTER_AUTH_SECRET`.
 3. `pnpm build && pnpm start`, or deploy to a platform that runs the build.
 4. `GET /api/health` returns `{ "ok": true }` — wire it to your uptime probe.
 5. Verify attribution page (`/attribution`) is reachable — it is a license requirement.

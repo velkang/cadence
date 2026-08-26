@@ -85,15 +85,15 @@ async function resolveActivePlan(profile: {
   return { program, tier, planVersion, blockIndex };
 }
 
-export async function getState(deviceId: string | null): Promise<ServiceState> {
-  if (!deviceId) return EMPTY_STATE;
+export async function getState(userId: string | null): Promise<ServiceState> {
+  if (!userId) return EMPTY_STATE;
   await connectDB();
-  const profile = await Profile.findOne({ deviceId }).lean();
+  const profile = await Profile.findOne({ userId }).lean();
   if (!profile) return EMPTY_STATE;
 
   if (profile.activeCycleId) {
     await ensureCycleRecord(
-      deviceId,
+      userId,
       profile.activeCycleId,
       profile.programSlug,
       profile.equipmentTier ?? "home",
@@ -105,16 +105,16 @@ export async function getState(deviceId: string | null): Promise<ServiceState> {
   const cycleId = profile.activeCycleId;
 
   await DayLog.updateMany(
-    { deviceId, cycleId: { $exists: false } },
+    { userId, cycleId: { $exists: false } },
     { $set: { cycleId } },
   );
 
-  const logs = await DayLog.find({ deviceId, cycleId }).sort({ dayIndex: 1 }).lean();
+  const logs = await DayLog.find({ userId, cycleId }).sort({ dayIndex: 1 }).lean();
   const completedDayIndexes = logs.map((l) => l.dayIndex);
   const complete = deriveCycleStatus(logs.length) === "complete";
   const dayIndex = computeCurrentDayIndex(completedDayIndexes);
   const day = !complete && program ? resolveDay(program, dayIndex) : null;
-  const weights = await WeightEntry.find({ deviceId }).sort({ loggedAt: 1 }).lean();
+  const weights = await WeightEntry.find({ userId }).sort({ loggedAt: 1 }).lean();
   const latest = weights.length ? weights[weights.length - 1] : null;
 
   return {
@@ -160,7 +160,7 @@ function newCycleId(): string {
 }
 
 async function ensureCycleRecord(
-  deviceId: string,
+  userId: string,
   cycleId: string,
   programSlug: string,
   equipmentTier: EquipmentTierValue,
@@ -171,7 +171,7 @@ async function ensureCycleRecord(
     { cycleId },
     {
       $setOnInsert: {
-        deviceId,
+        userId,
         cycleId,
         programSlug,
         equipmentTier,
@@ -184,8 +184,8 @@ async function ensureCycleRecord(
   );
 }
 
-async function nextBlockIndex(deviceId: string, programSlug: string): Promise<number> {
-  const last = await ProgramCycle.findOne({ deviceId, programSlug })
+async function nextBlockIndex(userId: string, programSlug: string): Promise<number> {
+  const last = await ProgramCycle.findOne({ userId, programSlug })
     .sort({ blockIndex: -1 })
     .select({ blockIndex: 1 })
     .lean();
@@ -193,7 +193,7 @@ async function nextBlockIndex(deviceId: string, programSlug: string): Promise<nu
 }
 
 export async function upsertProfile(
-  deviceId: string,
+  userId: string,
   input: {
     heightCm: number;
     programSlug: string;
@@ -202,7 +202,7 @@ export async function upsertProfile(
   },
 ): Promise<ProfileDoc> {
   await connectDB();
-  const existing = await Profile.findOne({ deviceId });
+  const existing = await Profile.findOne({ userId });
   if (existing) {
     existing.heightCm = input.heightCm;
     if (input.equipmentTier && input.equipmentTier !== existing.equipmentTier) {
@@ -215,16 +215,16 @@ export async function upsertProfile(
     }
     await existing.save();
     await ensureCycleRecord(
-      deviceId,
+      userId,
       existing.activeCycleId,
       existing.programSlug,
       existing.equipmentTier ?? "home",
       existing.enrolledAt,
-      await nextBlockIndex(deviceId, existing.programSlug),
+      await nextBlockIndex(userId, existing.programSlug),
     );
   } else {
     const created = await Profile.create({
-      deviceId,
+      userId,
       heightCm: input.heightCm,
       equipmentTier: input.equipmentTier ?? "home",
       programSlug: input.programSlug,
@@ -232,7 +232,7 @@ export async function upsertProfile(
       enrolledAt: new Date(),
     });
     await ensureCycleRecord(
-      deviceId,
+      userId,
       created.activeCycleId,
       created.programSlug,
       created.equipmentTier ?? "home",
@@ -240,9 +240,9 @@ export async function upsertProfile(
     );
   }
   if (input.weightKg != null) {
-    await WeightEntry.create({ deviceId, kg: input.weightKg, loggedAt: new Date() });
+    await WeightEntry.create({ userId, kg: input.weightKg, loggedAt: new Date() });
   }
-  const saved = await Profile.findOne({ deviceId });
+  const saved = await Profile.findOne({ userId });
   if (!saved) throw new Error("Profile disappeared after write.");
   return saved;
 }
@@ -252,11 +252,11 @@ export type CycleOutcome =
   | { ok: true; cycleId: string; programSlug: string; blockIndex: number };
 
 export async function startCycle(
-  deviceId: string,
+  userId: string,
   programSlug?: string,
 ): Promise<CycleOutcome> {
   await connectDB();
-  const profile = await Profile.findOne({ deviceId });
+  const profile = await Profile.findOne({ userId });
   if (!profile) return { error: "No profile.", status: 401 as const };
   const tier = profile.equipmentTier ?? "home";
   const targetSlug = programSlug ?? profile.programSlug;
@@ -264,13 +264,13 @@ export async function startCycle(
   if (!program) {
     return { error: "Unknown program.", status: 400 as const };
   }
-  const blockIndex = await nextBlockIndex(deviceId, targetSlug);
+  const blockIndex = await nextBlockIndex(userId, targetSlug);
   profile.activeCycleId = newCycleId();
   if (programSlug) profile.programSlug = programSlug;
   profile.enrolledAt = new Date();
   await profile.save();
   await ensureCycleRecord(
-    deviceId,
+    userId,
     profile.activeCycleId,
     profile.programSlug,
     tier,
@@ -285,23 +285,23 @@ export async function startCycle(
   };
 }
 
-export async function getActiveProgram(deviceId: string | null) {
-  if (!deviceId) return null;
+export async function getActiveProgram(userId: string | null) {
+  if (!userId) return null;
   await connectDB();
-  const profile = await Profile.findOne({ deviceId }).lean();
+  const profile = await Profile.findOne({ userId }).lean();
   if (!profile) return null;
   const { program } = await resolveActivePlan(profile);
   return program ?? null;
 }
 
-export async function hasProfile(deviceId: string): Promise<boolean> {
+export async function hasProfile(userId: string): Promise<boolean> {
   await connectDB();
-  return (await Profile.countDocuments({ deviceId })) > 0;
+  return (await Profile.countDocuments({ userId })) > 0;
 }
 
-export async function addWeight(deviceId: string, kg: number) {
+export async function addWeight(userId: string, kg: number) {
   await connectDB();
-  const entry = await WeightEntry.create({ deviceId, kg, loggedAt: new Date() });
+  const entry = await WeightEntry.create({ userId, kg, loggedAt: new Date() });
   return { id: String(entry._id), kg: entry.kg, loggedAt: entry.loggedAt };
 }
 
@@ -319,12 +319,12 @@ export type CompleteOutcome =
 type SubmittedSet = { slug: string; setsDone: number };
 
 export async function completeDay(
-  deviceId: string,
+  userId: string,
   dayIndex: number,
   submitted: SubmittedSet[],
 ): Promise<CompleteOutcome> {
   await connectDB();
-  const profile = await Profile.findOne({ deviceId });
+  const profile = await Profile.findOne({ userId });
   if (!profile) return { error: "No profile.", status: 401 };
   const { program, planVersion, tier, blockIndex } = await resolveActivePlan({
     programSlug: profile.programSlug,
@@ -337,7 +337,7 @@ export async function completeDay(
   }
 
   const existing = await DayLog.findOne({
-    deviceId,
+    userId,
     cycleId: profile.activeCycleId,
     dayIndex,
   }).lean();
@@ -350,7 +350,7 @@ export async function completeDay(
     };
   }
 
-  const logs = await DayLog.find({ deviceId, cycleId: profile.activeCycleId })
+  const logs = await DayLog.find({ userId, cycleId: profile.activeCycleId })
     .select({ dayIndex: 1 })
     .lean();
   const completedDayIndexes = logs.map((l) => l.dayIndex);
@@ -394,9 +394,9 @@ export async function completeDay(
   }
 
   const log = await DayLog.findOneAndUpdate(
-    { deviceId, cycleId: profile.activeCycleId, dayIndex },
+    { userId, cycleId: profile.activeCycleId, dayIndex },
     {
-      deviceId,
+      userId,
       cycleId: profile.activeCycleId,
       programSlug: profile.programSlug,
       dayIndex,
@@ -408,7 +408,7 @@ export async function completeDay(
   );
   if (dayIndex === program.days.length - 1) {
     await ProgramCycle.updateOne(
-      { deviceId, cycleId: profile.activeCycleId },
+      { userId, cycleId: profile.activeCycleId },
       { $set: { completedAt: log.completedAt } },
     );
     const nextBlock = blockIndex + 1;
@@ -417,7 +417,7 @@ export async function completeDay(
       { cycleId: nextCycleId },
       {
         $setOnInsert: {
-          deviceId,
+          userId,
           cycleId: nextCycleId,
           programSlug: profile.programSlug,
           equipmentTier: tier,
@@ -429,7 +429,7 @@ export async function completeDay(
       { upsert: true },
     );
     await Profile.updateOne(
-      { deviceId },
+      { userId },
       { $set: { activeCycleId: nextCycleId, enrolledAt: log.completedAt } },
     );
     return {
@@ -444,12 +444,12 @@ export async function completeDay(
   return { ok: true, dayIndex: log.dayIndex, status: dayStatus, completedAt: log.completedAt };
 }
 
-export async function getActiveDayLog(deviceId: string, dayIndex: number) {
+export async function getActiveDayLog(userId: string, dayIndex: number) {
   await connectDB();
-  const profile = await Profile.findOne({ deviceId }).lean();
+  const profile = await Profile.findOne({ userId }).lean();
   if (!profile) return null;
   const log = await DayLog.findOne({
-    deviceId,
+    userId,
     cycleId: profile.activeCycleId,
     dayIndex,
   }).lean();
@@ -465,14 +465,14 @@ export async function getActiveDayLog(deviceId: string, dayIndex: number) {
   };
 }
 
-export async function getProgress(deviceId: string | null) {
-  if (!deviceId) {
+export async function getProgress(userId: string | null) {
+  if (!userId) {
     return { weights: [], days: [], cycles: [], streak: 0 };
   }
   await connectDB();
-  const weights = await WeightEntry.find({ deviceId }).sort({ loggedAt: 1 }).lean();
-  const days = await DayLog.find({ deviceId }).sort({ completedAt: 1 }).lean();
-  const cycles = await ProgramCycle.find({ deviceId }).sort({ startedAt: 1 }).lean();
+  const weights = await WeightEntry.find({ userId }).sort({ loggedAt: 1 }).lean();
+  const days = await DayLog.find({ userId }).sort({ completedAt: 1 }).lean();
+  const cycles = await ProgramCycle.find({ userId }).sort({ startedAt: 1 }).lean();
   const counts = new Map<string, number>();
   for (const day of days) counts.set(day.cycleId, (counts.get(day.cycleId) ?? 0) + 1);
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getDeviceId } from "@/lib/session";
+import { requireUser } from "@/lib/identity";
 import { getState } from "@/lib/repo";
 import { getProgram, resolveDay } from "@/lib/programs";
 import { pickMeals, plateGuide, mealKcal, MEAL_SLOTS, type MealSlot } from "@/lib/meals";
@@ -24,7 +24,8 @@ export default async function NutritionPage({
 }) {
   const { v } = await searchParams;
   const salt = Number.parseInt(v ?? "0", 10) || 0;
-  const state = await getState(await getDeviceId());
+  const user = await requireUser();
+  const state = await getState(user.id);
 
   if (!state.profile || !state.today) {
     return (

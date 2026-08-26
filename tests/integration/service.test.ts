@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
 import { connectDB, disconnectDB } from "@/lib/db";
+import { getAuth } from "@/lib/auth";
 import {
   getState,
   upsertProfile,
@@ -35,12 +36,28 @@ describe.skipIf(!URI)("service integration", () => {
   });
 
   afterAll(async () => {
-    await Promise.all([
-      Profile.deleteMany({ deviceId: { $in: createdDeviceIds } }),
-      WeightEntry.deleteMany({ deviceId: { $in: createdDeviceIds } }),
-      DayLog.deleteMany({ deviceId: { $in: createdDeviceIds } }),
-      ProgramCycle.deleteMany({ deviceId: { $in: createdDeviceIds } }),
-    ]);
+    const db = (await import("mongoose")).default.connection.db;
+    if (db) {
+      await Promise.all([
+        Profile.deleteMany({ userId: { $in: createdDeviceIds } }),
+        WeightEntry.deleteMany({ userId: { $in: createdDeviceIds } }),
+        DayLog.deleteMany({ userId: { $in: createdDeviceIds } }),
+        ProgramCycle.deleteMany({ userId: { $in: createdDeviceIds } }),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (db.collection("user") as any).deleteMany({ _id: { $in: createdDeviceIds } }),
+        db.collection("user").deleteMany({ email: { $regex: "@test\\.dev" } }),
+        db.collection("session").deleteMany({ userId: { $in: createdDeviceIds } }),
+        db.collection("account").deleteMany({ userId: { $in: createdDeviceIds } }),
+        db.collection("verification").deleteMany({ identifier: { $regex: "@test\\.dev" } }),
+      ]);
+    } else {
+      await Promise.all([
+        Profile.deleteMany({ userId: { $in: createdDeviceIds } }),
+        WeightEntry.deleteMany({ userId: { $in: createdDeviceIds } }),
+        DayLog.deleteMany({ userId: { $in: createdDeviceIds } }),
+        ProgramCycle.deleteMany({ userId: { $in: createdDeviceIds } }),
+      ]);
+    }
     await disconnectDB();
   });
 
@@ -227,6 +244,17 @@ describe.skipIf(!URI)("service integration", () => {
     const progress = await getProgress(id);
     expect(progress.cycles).toHaveLength(1);
     expect(progress.cycles[0].blockIndex).toBe(1);
+  });
+
+  it("registers a user through better-auth and issues a session token", async () => {
+    const auth = await getAuth();
+    const email = `auth-${randomUUID()}@test.dev`;
+    const res = await auth.api.signUpEmail({
+      body: { email, password: "long-enough-passphrase", name: "Smoke" },
+    });
+    expect(res.user?.id).toBeTruthy();
+    expect(res.token).toBeTruthy();
+    createdDeviceIds.push(res.user.id);
   });
 
   it("advances the line's block index on each restart", async () => {

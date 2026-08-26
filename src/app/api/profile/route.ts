@@ -1,12 +1,12 @@
-import { ensureDeviceId, getDeviceId, jsonError, sameOrigin } from "@/lib/session";
+import { apiUserId, jsonError, sameOrigin } from "@/lib/session";
 import { getState, upsertProfile } from "@/lib/repo";
 import { getProgramPinned, PLAN_VERSION } from "@/lib/programs";
 import { isEquipmentTier } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const state = await getState(await getDeviceId());
+export async function GET(request: Request) {
+  const state = await getState(await apiUserId(request));
   return Response.json(state);
 }
 
@@ -32,8 +32,9 @@ export async function POST(request: Request) {
     return jsonError("Weight must be between 25 and 400 kg.", 400);
   }
 
-  const deviceId = await ensureDeviceId(request);
-  await upsertProfile(deviceId, { heightCm, programSlug, equipmentTier: tier, weightKg });
-  const state = await getState(deviceId);
+  const userId = await apiUserId(request);
+  if (!userId) return jsonError("Sign in first.", 401);
+  await upsertProfile(userId, { heightCm, programSlug, equipmentTier: tier, weightKg });
+  const state = await getState(userId);
   return Response.json(state, { status: 201 });
 }

@@ -1,4 +1,4 @@
-import { getDeviceId } from "@/lib/session";
+import { requireUser } from "@/lib/identity";
 import { getState } from "@/lib/repo";
 import { programSummary } from "@/lib/programs";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Lines" };
 
 export default async function ProgramsPage() {
-  const state = await getState(await getDeviceId());
+  const user = await requireUser();
+  const state = await getState(user.id);
   const programs = programSummary(state.profile?.equipmentTier ?? "home");
 
   return (

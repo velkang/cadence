@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getDeviceId } from "@/lib/session";
+import { requireUser } from "@/lib/identity";
 import { getState, mealsForToday, getActiveProgram, type ServiceState } from "@/lib/repo";
 import { CycleButton } from "@/components/cycle-button";
 import { resolveDay } from "@/lib/programs";
@@ -76,7 +76,8 @@ function BodyRecordBand({ state }: { state: ServiceState }) {
 }
 
 export default async function DashboardPage() {
-  const state = await getState(await getDeviceId());
+  const user = await requireUser();
+  const state = await getState(user.id);
 
   if (state.status === "onboarding" || !state.profile) {
     return (
@@ -109,7 +110,7 @@ export default async function DashboardPage() {
   }
 
   if (state.status === "complete") {
-    const programName = (await getActiveProgram(await getDeviceId()))?.name ?? state.profile.programSlug;
+    const programName = (await getActiveProgram(user.id))?.name ?? state.profile.programSlug;
     const started = state.completion ? new Date(state.completion.startedAt) : null;
     const ended = state.completion ? new Date(state.completion.lastAt) : null;
     const fmt = (d: Date | null) =>
@@ -155,7 +156,7 @@ export default async function DashboardPage() {
     );
   }
 
-  const program = await getActiveProgram(await getDeviceId());
+  const program = await getActiveProgram(user.id);
   if (!program) {
     return (
       <>

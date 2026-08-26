@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { authClient } from "@/lib/auth-client";
 import { IconBoard, IconLines, IconDining, IconTicket, IconIndex } from "./icons";
 
 const STOPS = [
@@ -12,6 +14,49 @@ const STOPS = [
   { href: "/library", label: "Index", icon: IconIndex },
 ];
 
+function UserBadge() {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const [pending, start] = useTransition();
+
+  if (isPending) return null;
+  const email = session?.user.email;
+
+  if (!email) {
+    return (
+      <Link
+        href="/login"
+        className="label-mono text-ink underline decoration-hairline-strong underline-offset-4"
+      >
+        Sign in
+      </Link>
+    );
+  }
+
+  function signOut() {
+    start(async () => {
+      await authClient.signOut();
+      router.replace("/login");
+      router.refresh();
+    });
+  }
+
+  const label = email.split("@")[0];
+  return (
+    <span className="flex items-baseline gap-3">
+      <span className="label-mono tnum hidden text-ink-2 sm:inline">{label}</span>
+      <button
+        type="button"
+        onClick={signOut}
+        disabled={pending}
+        className="press label-mono border border-hairline px-2 py-1 text-ink-2 disabled:opacity-50"
+      >
+        {pending ? "…" : "Sign out"}
+      </button>
+    </span>
+  );
+}
+
 export function StationHeader() {
   return (
     <header className="band-none border-b border-hairline bg-paper">
@@ -19,7 +64,7 @@ export function StationHeader() {
         <Link href="/" className="expanded text-[19px] font-extrabold tracking-tight text-ink uppercase">
           Cadence
         </Link>
-        <span className="label-mono text-ink-2">28-day blocks</span>
+        <UserBadge />
       </div>
     </header>
   );

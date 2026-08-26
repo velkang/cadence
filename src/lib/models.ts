@@ -5,7 +5,7 @@ export type EquipmentTierValue = "none" | "home";
 
 export interface ProfileDoc {
   _id: Types.ObjectId;
-  deviceId: string;
+  userId: string;
   heightCm: number;
   equipmentTier: EquipmentTierValue;
   programSlug: string;
@@ -17,7 +17,7 @@ export interface ProfileDoc {
 
 export interface WeightEntryDoc {
   _id: Types.ObjectId;
-  deviceId: string;
+  userId: string;
   kg: number;
   loggedAt: Date;
   createdAt?: Date;
@@ -26,7 +26,7 @@ export interface WeightEntryDoc {
 
 export interface ProgramCycleDoc {
   _id: Types.ObjectId;
-  deviceId: string;
+  userId: string;
   cycleId: string;
   programSlug: string;
   equipmentTier: EquipmentTierValue;
@@ -48,7 +48,7 @@ export type DayStatus = "completed" | "partial";
 
 export interface DayLogDoc {
   _id: Types.ObjectId;
-  deviceId: string;
+  userId: string;
   cycleId: string;
   programSlug: string;
   dayIndex: number;
@@ -61,7 +61,7 @@ export interface DayLogDoc {
 
 const ProfileSchema = new Schema<ProfileDoc>(
   {
-    deviceId: { type: String, required: true, unique: true, index: true },
+    userId: { type: String, required: true, unique: true, index: true },
     heightCm: { type: Number, required: true, min: 100, max: 250 },
     equipmentTier: { type: String, enum: ["none", "home"], required: true, default: "home" },
     programSlug: { type: String, required: true },
@@ -73,7 +73,7 @@ const ProfileSchema = new Schema<ProfileDoc>(
 
 const WeightEntrySchema = new Schema<WeightEntryDoc>(
   {
-    deviceId: { type: String, required: true, index: true },
+    userId: { type: String, required: true, index: true },
     kg: { type: Number, required: true, min: 25, max: 400 },
     loggedAt: { type: Date, required: true },
   },
@@ -82,7 +82,7 @@ const WeightEntrySchema = new Schema<WeightEntryDoc>(
 
 const ProgramCycleSchema = new Schema<ProgramCycleDoc>(
   {
-    deviceId: { type: String, required: true, index: true },
+    userId: { type: String, required: true, index: true },
     cycleId: { type: String, required: true, unique: true, index: true },
     programSlug: { type: String, required: true },
     equipmentTier: { type: String, enum: ["none", "home"], required: true, default: "home" },
@@ -105,7 +105,7 @@ const SetResultSchema = new Schema<SetResult>(
 
 const DayLogSchema = new Schema<DayLogDoc>(
   {
-    deviceId: { type: String, required: true, index: true },
+    userId: { type: String, required: true, index: true },
     cycleId: { type: String, required: true, index: true },
     programSlug: { type: String, required: true },
     dayIndex: { type: Number, required: true, min: 0, max: 27 },
@@ -116,7 +116,7 @@ const DayLogSchema = new Schema<DayLogDoc>(
   { timestamps: true },
 );
 
-DayLogSchema.index({ deviceId: 1, cycleId: 1, dayIndex: 1 }, { unique: true });
+DayLogSchema.index({ userId: 1, cycleId: 1, dayIndex: 1 }, { unique: true });
 
 export const Profile: Model<ProfileDoc> =
   (mongoose.models["Profile"] as Model<ProfileDoc> | undefined) ??

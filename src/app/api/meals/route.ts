@@ -1,11 +1,11 @@
-import { getDeviceId } from "@/lib/session";
+import { apiUserId } from "@/lib/session";
 import { getState, mealsForToday } from "@/lib/repo";
 import { plateGuide } from "@/lib/meals";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const state = await getState(await getDeviceId());
+export async function GET(request: Request) {
+  const state = await getState(await apiUserId(request));
   if (!state.profile || !state.today) {
     return Response.json({ error: "No active ticket." }, { status: 404 });
   }
