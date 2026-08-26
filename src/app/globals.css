@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f2f3f0;
+  --card: #fbfbf9;
+  --ink: #14181c;
+  --ink-2: #5c6670;
+  --signal: #e4321b;
+  --board: #171512;
+  --amber: #f0a429;
+  --hairline: rgba(20, 24, 28, 0.16);
+  --hairline-strong: rgba(20, 24, 28, 0.32);
+  --board-line: rgba(242, 243, 240, 0.14);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-signal: var(--signal);
+  --color-board: var(--board);
+  --color-amber: var(--amber);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-board-line: var(--board-line);
+  --font-sans: var(--font-archivo);
+  --font-mono: var(--font-spline);
+}
+
+html {
+  scrollbar-color: var(--hairline-strong) var(--paper);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+input,
+textarea {
+  caret-color: var(--signal);
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+  border-radius: 1px;
+}
+
+button,
+a,
+input[type="checkbox"],
+input[type="radio"] {
+  touch-action: manipulation;
+}
+
+@utility expanded {
+  font-variation-settings: "wdth" 125;
+}
+
+@utility condensed {
+  font-variation-settings: "wdth" 72;
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility label-mono {
+  font-family: var(--font-spline), monospace;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+@utility band {
+  border-top: 1px solid var(--hairline);
+}
+
+@utility press {
+  transition: none;
+}
+.press:active {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+@utility press-amber {
+  transition: none;
+}
+.press-amber:active {
+  background: var(--amber);
+  color: var(--board);
+  border-color: var(--amber);
+}
+
+.fig-ink {
+  filter: brightness(0);
+  opacity: 0.92;
+}
+
+@keyframes solari-flip {
+  0% {
+    transform: rotateX(-90deg);
+    opacity: 0.3;
+  }
+  100% {
+    transform: rotateX(0deg);
+    opacity: 1;
+  }
+}
+.solari-flip {
+  animation: solari-flip 0.42s cubic-bezier(0.2, 0.7, 0.3, 1);
+  transform-origin: top center;
+}
+
+@keyframes fig-cycle {
+  0% {
+    opacity: 1;
+  }
+  26% {
+    opacity: 1;
+  }
+  34% {
+    opacity: 0;
+  }
+  92% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

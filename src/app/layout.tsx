@@ -1,0 +1,60 @@
+import type { Metadata, Viewport } from "next";
+import { Archivo, Spline_Sans_Mono } from "next/font/google";
+import "./globals.css";
+
+const archivo = Archivo({
+  variable: "--font-archivo",
+  subsets: ["latin"],
+  axes: ["wdth"],
+});
+
+const splineMono = Spline_Sans_Mono({
+  variable: "--font-spline",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: "Cadence — 30-day training service",
+    template: "%s — Cadence",
+  },
+  description:
+    "Guided 30-day training programs with illustrated exercises, built-in rest days, and meals that follow the day's session.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f2f3f0",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html
+      lang="en"
+      className={`${archivo.variable} ${splineMono.variable} h-full antialiased`}
+    >
+      <body className="min-h-full flex flex-col">
+        {/*
+          DIRECTION: The Timetable (concept-seed 552d0702, code-led build)
+          THESIS: the program is a line of scheduled departures — today's session is the next
+          train, rest days are published maintenance windows; refuses the dark-neon fitness
+          dashboard this category always ships.
+          OWN-WORLD: cool paper #F2F3F0 ruled by hairlines, ink #14181C, signal red #E4321B spent
+          only on live signals, slate #5C6670 for service notes; one Solari board panel #171512
+          with flat amber #F0A429; Archivo (variable width, expanded headers) + Spline Sans Mono
+          tabular figures; strict row modules, double-height band headers, zero-transition presses.
+          STORY: you always know today's departure, you can see all 30 stops, food follows the
+          day's service, your weight is a punched ticket record.
+          FIRST VIEWPORT: board header with monumental day number; one lit departure row carrying
+          the single START action; the 30-stop route line; dining car band; ticket punch band;
+          platform nav.
+          FORM: The Timetable — roll candidate 7, seed key 552d0702.
+          FINISH: unreviewed and undocumented is unfinished; this build ends with the finish
+          review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+        */}
+        {children}
+      </body>
+    </html>
+  );
+}

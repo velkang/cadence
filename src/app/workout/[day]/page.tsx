@@ -1,0 +1,170 @@
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { getDeviceId } from "@/lib/session";
+import { getActiveDayLog, getState } from "@/lib/repo";
+import { getProgram, resolveDay, type WorkoutDay } from "@/lib/programs";
+import { getExercise } from "@bryllim/workout-guide";
+import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
+import { WorkoutPlayer, type PlayerExercise } from "@/components/workout-player";
+import { RestComplete } from "@/components/rest-complete";
+import { ExerciseFigure } from "@/components/exercise-figure";
+import { IconArrowRight } from "@/components/icons";
+
+export const dynamic = "force-dynamic";
+
+function CompletedWorkout({
+  day,
+  log,
+}: {
+  day: WorkoutDay;
+  log: NonNullable<Awaited<ReturnType<typeof getActiveDayLog>>>;
+}) {
+  const resultBySlug = new Map(log.results.map((result) => [result.slug, result]));
+  return (
+    <div className="space-y-5">
+      <div className="flex items-baseline justify-between gap-4">
+        <p className="label-mono text-ink-2">Day {day.day} · {day.focus}</p>
+        <Link href="/progress" className="label-mono text-ink underline decoration-hairline-strong underline-offset-4">
+          Back to tickets
+        </Link>
+      </div>
+      <section className="border border-hairline bg-board px-4 py-4 text-paper">
+        <p className="label-mono text-amber">Service record · {log.status}</p>
+        <p className="tnum mt-1 font-mono text-sm text-paper/70">
+          {new Date(log.completedAt).toLocaleString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+        </p>
+      </section>
+      <ul className="border-t border-hairline">
+        {day.exercises.map((exercise) => {
+          const result = resultBySlug.get(exercise.slug);
+          return (
+            <li key={exercise.slug} className="flex items-center gap-4 border-b border-hairline py-3">
+              <ExerciseFigure slug={exercise.slug} name={exercise.name} size={72} cycling={false} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{exercise.name}</p>
+                <p className="tnum label-mono mt-1 text-ink-2">
+                  {result?.setsDone ?? 0} of {result?.setsPlanned ?? exercise.sets} sets landed
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export default async function WorkoutPage({
+  params,
+}: {
+  params: Promise<{ day: string }>;
+}) {
+  const { day: dayParam } = await params;
+  const dayIndex = Number(dayParam);
+  if (!Number.isInteger(dayIndex) || dayIndex < 0 || dayIndex > 29) {
+    redirect("/");
+  }
+  const deviceId = await getDeviceId();
+  const state = await getState(deviceId);
+  if (!deviceId || !state.profile) {
+    redirect("/");
+  }
+  const program = getProgram(state.profile.programSlug);
+  if (!program) redirect("/");
+  const log = await getActiveDayLog(deviceId, dayIndex);
+  const isCurrentDay = state.today?.dayIndex === dayIndex;
+  if (!isCurrentDay && !log) redirect("/");
+  const day = resolveDay(program, dayIndex);
+
+  return (
+    <>
+      <StationHeader />
+      <DesktopNav />
+      <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-32">
+        {day.kind === "rest" ? (
+          <div className="space-y-5">
+            <div className="flex items-baseline justify-between">
+              <p className="label-mono text-ink-2">Day {day.day} · maintenance</p>
+              <Link href="/" className="label-mono text-ink underline decoration-hairline-strong underline-offset-4">
+                Back to the board
+              </Link>
+            </div>
+            <section className="border border-hairline bg-board px-4 py-5 text-paper">
+              <h1 className="condensed text-3xl font-bold tracking-wide uppercase">
+                No scheduled service
+              </h1>
+              <p className="mt-2 max-w-prose text-[13px] leading-snug text-paper/75">{day.note}</p>
+            </section>
+            <section aria-label="Recovery stops" className="band pt-4">
+              <h2 className="label-mono text-ink-2">Recovery stops · optional holds</h2>
+              <ul className="mt-3 border-t border-hairline">
+                {day.stretchSlugs.map((slug) => {
+                  const ex = getExercise(slug);
+                  if (!ex) return null;
+                  return (
+                    <li key={slug} className="flex items-center gap-4 border-b border-hairline py-3">
+                      <ExerciseFigure slug={slug} name={ex.name} size={72} cycling={false} />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold">{ex.name}</p>
+                        <p className="label-mono mt-0.5 text-ink-2">
+                          Hold 45s each side · {ex.primaryMuscle}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+            {day.day < program.days.length ? (
+              <p className="label-mono text-center text-ink-2">
+                Next departure: day {day.day + 1} ·{" "}
+                {program.days[day.day].kind === "workout"
+                  ? program.days[day.day].focus
+                  : "maintenance"}
+                <IconArrowRight size={11} className="ml-1 inline align-middle" />
+              </p>
+            ) : (
+              <p className="label-mono text-center text-ink-2">Final maintenance window · end of line</p>
+            )}
+            {log ? (
+              <p className="label-mono border-t border-hairline pt-5 text-center text-ink-2">
+                Maintenance observed · {new Date(log.completedAt).toLocaleDateString("en-GB")}
+              </p>
+            ) : (
+              <div className="border-t border-hairline pt-5 text-center">
+                <RestComplete dayIndex={day.day - 1} />
+              </div>
+            )}
+          </div>
+        ) : log ? (
+          <CompletedWorkout day={day} log={log} />
+        ) : (
+          <WorkoutPlayer
+            dayIndex={day.day - 1}
+            dayNumber={day.day}
+            focus={day.focus}
+            exercises={day.exercises.map((e) => {
+              const ex = getExercise(e.slug);
+              return {
+                slug: e.slug,
+                name: e.name,
+                muscle: ex?.primaryMuscle ?? "—",
+                equipment: ex?.equipment ?? "—",
+                sets: e.sets,
+                reps: e.reps,
+                seconds: e.seconds,
+              } satisfies PlayerExercise;
+            })}
+          />
+        )}
+      </main>
+      <PlatformNav />
+    </>
+  );
+}

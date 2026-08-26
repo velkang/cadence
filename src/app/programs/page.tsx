@@ -1,0 +1,60 @@
+import { getDeviceId } from "@/lib/session";
+import { getState } from "@/lib/repo";
+import { programSummary } from "@/lib/programs";
+import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
+import { EnrollButton } from "@/components/enroll-button";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Lines" };
+
+export default async function ProgramsPage() {
+  const state = await getState(await getDeviceId());
+  const programs = programSummary();
+
+  return (
+    <>
+      <StationHeader />
+      <DesktopNav />
+      <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-32">
+        <header className="pb-5">
+          <h1 className="expanded text-3xl font-extrabold uppercase tracking-tight">Lines</h1>
+          <p className="label-mono mt-1 text-ink-2">
+            Four routes · thirty days each · rest published in advance
+          </p>
+        </header>
+        <div className="border border-hairline bg-card">
+          {programs.map((p, i) => (
+            <article
+              key={p.slug}
+              className={`flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between ${
+                i > 0 ? "border-t border-hairline" : ""
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="label-mono text-ink-2">{p.line}</p>
+                <h2 className="expanded text-xl font-extrabold uppercase tracking-tight">
+                  {p.name}
+                </h2>
+                <p className="mt-1 max-w-prose text-[13px] leading-snug text-ink-2">
+                  {p.description}
+                </p>
+                <p className="tnum label-mono mt-2 text-ink-2">
+                  {p.trainDays} trains · {p.restDays} maintenance · 30 days
+                </p>
+              </div>
+              <div className="shrink-0">
+                <EnrollButton
+                  programSlug={p.slug}
+                  heightCm={state.profile?.heightCm ?? null}
+                  current={state.profile?.programSlug === p.slug}
+                />
+              </div>
+            </article>
+          ))}
+        </div>
+      </main>
+      <PlatformNav />
+    </>
+  );
+}

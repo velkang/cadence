@@ -1,0 +1,326 @@
+import Link from "next/link";
+import { getDeviceId } from "@/lib/session";
+import { getState, mealsForToday, type ServiceState } from "@/lib/repo";
+import { CycleButton } from "@/components/cycle-button";
+import { getProgram, resolveDay } from "@/lib/programs";
+import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
+import { Solari } from "@/components/solari";
+import { RouteStrip, type Stop } from "@/components/route-strip";
+import { WeightAdd } from "@/components/weight-add";
+import { TicketOffice } from "@/components/onboard";
+import { programSummary } from "@/lib/programs";
+import { IconArrowRight, IconWrench } from "@/components/icons";
+
+export const dynamic = "force-dynamic";
+
+function WeightSparkline({ weights }: { weights: { kg: number; loggedAt: string }[] }) {
+  if (weights.length < 2) return null;
+  const w = 220;
+  const h = 44;
+  const kgs = weights.map((x) => x.kg);
+  const min = Math.min(...kgs);
+  const max = Math.max(...kgs);
+  const span = Math.max(max - min, 0.6);
+  const pts = weights.map((x, i) => {
+    const px = weights.length === 1 ? w / 2 : (i / (weights.length - 1)) * (w - 8) + 4;
+    const py = h - 6 - ((x.kg - min) / span) * (h - 12);
+    return { px, py };
+  });
+  const line = pts.map((p) => `${p.px.toFixed(1)},${p.py.toFixed(1)}`).join(" ");
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden className="mt-3 max-w-full">
+      <line x1="0" y1={h - 6} x2={w} y2={h - 6} className="stroke-hairline" strokeWidth="1" />
+      <polyline points={line} fill="none" className="stroke-ink" strokeWidth="1.5" />
+      {pts.map((p, i) => (
+        <circle
+          key={i}
+          cx={p.px}
+          cy={p.py}
+          r={i === pts.length - 1 ? 3.5 : 2.5}
+          className={i === pts.length - 1 ? "fill-signal" : "fill-ink"}
+        />
+      ))}
+    </svg>
+  );
+}
+
+function BodyRecordBand({ state }: { state: ServiceState }) {
+  return (
+    <section aria-label="Body record" className="band mt-6 pt-4">
+      <div className="flex items-baseline justify-between">
+        <h2 className="label-mono text-ink-2">Ticket punch · body record</h2>
+        <Link
+          href="/progress"
+          className="label-mono inline-flex items-center gap-1 text-ink underline decoration-hairline-strong underline-offset-4"
+        >
+          History <IconArrowRight size={13} />
+        </Link>
+      </div>
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="tnum font-mono text-3xl font-semibold">
+            {state.latestWeightKg != null ? state.latestWeightKg : "—"}
+            <span className="ml-1 text-sm font-normal text-ink-2">kg</span>
+          </p>
+          <p className="label-mono mt-1 text-ink-2">
+            {state.weights.length} {state.weights.length === 1 ? "entry" : "entries"} · height{" "}
+            {Math.round(state.profile!.heightCm)} cm
+          </p>
+          <WeightSparkline weights={state.weights} />
+        </div>
+        <WeightAdd latestKg={state.latestWeightKg} />
+      </div>
+    </section>
+  );
+}
+
+export default async function DashboardPage() {
+  const state = await getState(await getDeviceId());
+
+  if (state.status === "onboarding" || !state.profile) {
+    return (
+      <>
+        <StationHeader />
+        <DesktopNav />
+        <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-8 pb-32">
+          <div className="border border-hairline bg-card">
+            <div className="border-b border-hairline px-5 py-4">
+              <h1 className="expanded text-2xl font-extrabold uppercase tracking-tight">
+                Ticket office
+              </h1>
+              <p className="label-mono mt-1 text-ink-2">
+                One ticket · one line · thirty days
+              </p>
+            </div>
+            <div className="p-5">
+              <TicketOffice programs={programSummary()} />
+            </div>
+          </div>
+          <p className="label-mono mt-6 text-center text-ink-2">
+            <Link href="/attribution" className="underline decoration-hairline-strong underline-offset-4">
+              Exercise artwork — CC BY-SA 4.0
+            </Link>
+          </p>
+        </main>
+        <PlatformNav />
+      </>
+    );
+  }
+
+  if (state.status === "complete") {
+    const programName = getProgram(state.profile.programSlug)?.name ?? state.profile.programSlug;
+    const started = state.completion ? new Date(state.completion.startedAt) : null;
+    const ended = state.completion ? new Date(state.completion.lastAt) : null;
+    const fmt = (d: Date | null) =>
+      d ? d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+    return (
+      <>
+        <StationHeader />
+        <DesktopNav />
+        <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-32">
+          <p className="label-mono text-ink-2">{programName}</p>
+          <h1 className="expanded text-[clamp(2.5rem,10vw,4.5rem)] leading-none font-black tracking-tight uppercase">
+            Line
+            <br />
+            complete
+          </h1>
+          <section className="mt-6 border border-hairline bg-board px-5 py-5 text-paper">
+            <p className="label-mono text-amber">Service record · 30 of 30</p>
+            <div className="tnum mt-3 grid grid-cols-2 gap-x-6 gap-y-2 font-mono text-sm">
+              <span className="text-paper/60">First departure</span>
+              <span className="text-right">{fmt(started)}</span>
+              <span className="text-paper/60">Final stop</span>
+              <span className="text-right">{fmt(ended)}</span>
+              <span className="text-paper/60">Days served</span>
+              <span className="text-right">30</span>
+            </div>
+          </section>
+          <section className="mt-8 space-y-3">
+            <CycleButton label="Run this line again" />
+            <p className="label-mono text-ink-2">
+              Or change lines at{" "}
+              <Link href="/programs" className="underline decoration-hairline-strong underline-offset-4">
+                the lines board
+              </Link>{" "}
+              — history stays on file.
+            </p>
+          </section>
+          <BodyRecordBand state={state} />
+        </main>
+        <PlatformNav />
+      </>
+    );
+  }
+
+  const program = getProgram(state.profile.programSlug);
+  if (!program) {
+    return (
+      <>
+        <StationHeader />
+        <main className="mx-auto max-w-2xl px-5 py-16">
+          <p className="font-mono text-sm text-signal">
+            Your enrolled line no longer exists. Visit the{" "}
+            <Link href="/programs" className="underline">
+              ticket office
+            </Link>
+            .
+          </p>
+        </main>
+      </>
+    );
+  }
+
+  const today = state.today;
+  if (!today) {
+    return (
+      <>
+        <StationHeader />
+        <main className="mx-auto max-w-2xl px-5 py-16">
+          <p className="font-mono text-sm text-signal">
+            No departure found for the active cycle — restart it from{" "}
+            <Link href="/programs" className="underline">
+              the lines board
+            </Link>
+            .
+          </p>
+        </main>
+      </>
+    );
+  }
+  const day = resolveDay(program, today.dayIndex);
+  const doneSet = new Set(state.completedDayIndexes);
+  const stops: Stop[] = program.days.map((d) => ({
+    day: d.day,
+    kind: d.kind,
+    state: doneSet.has(d.day - 1) ? "done" : d.day - 1 === today.dayIndex ? "today" : "upcoming",
+  }));
+  const meals = mealsForToday(program.slug, today.dayIndex);
+  const mealList = meals
+    ? (["breakfast", "lunch", "dinner", "recovery"] as const).map((slot) => ({
+        slot,
+        meal: meals.slots[slot],
+      }))
+    : [];
+
+  return (
+    <>
+      <StationHeader />
+      <DesktopNav />
+      <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-32">
+        <section aria-label="Board header" className="pb-5">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="label-mono text-ink-2">
+                {program.name} · day {today.dayNumber} of 30
+              </p>
+              <Solari
+                value={String(today.dayNumber)}
+                className="expanded text-[clamp(4.5rem,20vw,9rem)] leading-[0.9] font-black tracking-tight"
+              />
+            </div>
+            <div className="pb-2 text-right">
+              <p className="label-mono text-ink-2">service ends</p>
+              <p className="tnum font-mono text-sm font-semibold">
+                DAY 30
+              </p>
+              <p className="label-mono mt-1 text-ink-2">
+                {state.completedCount} completed
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section aria-label="Today's departure" className="border border-hairline bg-board text-paper">
+          <div className="flex items-center justify-between border-b border-board-line px-4 py-2.5">
+            <h2 className="label-mono text-amber">Departures · today</h2>
+            <span className="label-mono text-paper/60">{day.kind === "rest" ? "MAINTENANCE" : "ON TIME"}</span>
+          </div>
+          {day.kind === "workout" ? (
+            <div className="flex items-center justify-between gap-4 px-4 py-4">
+              <div className="min-w-0">
+                <p className="condensed truncate text-2xl font-bold tracking-wide uppercase">
+                  {day.focus}
+                </p>
+                <p className="tnum label-mono mt-1 text-paper/70">
+                  {day.exercises.length} exercises · {today.duration} · sets ramp with the day
+                </p>
+              </div>
+              <Link
+                href={`/workout/${today.dayIndex}`}
+                className="press-amber shrink-0 border border-amber bg-amber px-5 py-3 font-mono text-sm font-bold tracking-[0.12em] text-board uppercase"
+              >
+                Start
+              </Link>
+            </div>
+          ) : (
+            <div className="flex items-start gap-4 px-4 py-4">
+              <span className="mt-1 text-amber">
+                <IconWrench size={22} />
+              </span>
+              <div>
+                <p className="condensed text-2xl font-bold tracking-wide uppercase">
+                  No scheduled service
+                </p>
+                <p className="mt-1 max-w-prose text-[13px] leading-snug text-paper/75">{day.note}</p>
+                <Link
+                  href={`/workout/${today.dayIndex}`}
+                  className="label-mono mt-3 inline-flex items-center gap-1.5 text-amber underline decoration-amber/40 underline-offset-4"
+                >
+                  Open recovery stops <IconArrowRight size={13} />
+                </Link>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section aria-label="Route line" className="band mt-6 pt-4">
+          <div className="flex items-baseline justify-between">
+            <h2 className="label-mono text-ink-2">Route · full line</h2>
+            <p className="label-mono text-ink-2">
+              <span className="font-semibold text-signal">●</span> you are here ·{" "}
+              <span className="text-ink-2">M</span> maintenance
+            </p>
+          </div>
+          <RouteStrip stops={stops} />
+        </section>
+
+        <section aria-label="Dining car" className="band mt-6 pt-4">
+          <div className="flex items-baseline justify-between">
+            <h2 className="label-mono text-ink-2">Dining car · today&apos;s service</h2>
+            <Link
+              href="/nutrition"
+              className="label-mono inline-flex items-center gap-1 text-ink underline decoration-hairline-strong underline-offset-4"
+            >
+              Full menu <IconArrowRight size={13} />
+            </Link>
+          </div>
+          <ul className="mt-3 border-t border-hairline">
+            {mealList.map(({ slot, meal }) => (
+              <li
+                key={slot}
+                className="flex items-baseline justify-between gap-3 border-b border-hairline py-2.5"
+              >
+                <span className="label-mono w-20 shrink-0 text-ink-2">{slot}</span>
+                <span className="min-w-0 flex-1 text-[13px] leading-snug">{meal.name}</span>
+                <span className="tnum shrink-0 font-mono text-[11px] text-ink-2">
+                  {meal.protein}P
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <BodyRecordBand state={state} />
+
+        <p className="label-mono mt-8 text-center text-ink-2">
+          Illustrations{" "}
+          <Link href="/attribution" className="underline decoration-hairline-strong underline-offset-4">
+            CC BY-SA 4.0
+          </Link>{" "}
+          · Everkinetic / Bryl Lim
+        </p>
+      </main>
+      <PlatformNav />
+    </>
+  );
+}
