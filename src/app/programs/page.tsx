@@ -10,7 +10,7 @@ export const metadata = { title: "Lines" };
 
 export default async function ProgramsPage() {
   const state = await getState(await getDeviceId());
-  const programs = programSummary();
+  const programs = programSummary(state.profile?.equipmentTier ?? "home");
 
   return (
     <>
@@ -20,7 +20,7 @@ export default async function ProgramsPage() {
         <header className="pb-5">
           <h1 className="expanded text-3xl font-extrabold uppercase tracking-tight">Lines</h1>
           <p className="label-mono mt-1 text-ink-2">
-            Four routes · thirty days each · rest published in advance
+            {programs.length} routes · 28-day blocks · blocks chain automatically
           </p>
         </header>
         <div className="border border-hairline bg-card">
@@ -32,7 +32,10 @@ export default async function ProgramsPage() {
               }`}
             >
               <div className="min-w-0">
-                <p className="label-mono text-ink-2">{p.line}</p>
+                <p className="label-mono text-ink-2">
+                  {p.line}
+                  {p.bodyweightOnly && <span className="ml-2 text-signal">runs anywhere</span>}
+                </p>
                 <h2 className="expanded text-xl font-extrabold uppercase tracking-tight">
                   {p.name}
                 </h2>
@@ -40,7 +43,7 @@ export default async function ProgramsPage() {
                   {p.description}
                 </p>
                 <p className="tnum label-mono mt-2 text-ink-2">
-                  {p.trainDays} trains · {p.restDays} maintenance · 30 days
+                  {p.trainDays} trains · {p.restDays} maintenance · {p.weeks} weeks per block
                 </p>
               </div>
               <div className="shrink-0">

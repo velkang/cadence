@@ -1,10 +1,13 @@
 import mongoose, { Schema, type Model, type Types } from "mongoose";
 import { connectDB } from "./db";
 
+export type EquipmentTierValue = "none" | "home";
+
 export interface ProfileDoc {
   _id: Types.ObjectId;
   deviceId: string;
   heightCm: number;
+  equipmentTier: EquipmentTierValue;
   programSlug: string;
   activeCycleId: string;
   enrolledAt: Date;
@@ -26,6 +29,9 @@ export interface ProgramCycleDoc {
   deviceId: string;
   cycleId: string;
   programSlug: string;
+  equipmentTier: EquipmentTierValue;
+  planVersion: number;
+  blockIndex: number;
   startedAt: Date;
   completedAt?: Date;
   createdAt?: Date;
@@ -57,6 +63,7 @@ const ProfileSchema = new Schema<ProfileDoc>(
   {
     deviceId: { type: String, required: true, unique: true, index: true },
     heightCm: { type: Number, required: true, min: 100, max: 250 },
+    equipmentTier: { type: String, enum: ["none", "home"], required: true, default: "home" },
     programSlug: { type: String, required: true },
     activeCycleId: { type: String, required: true },
     enrolledAt: { type: Date, required: true },
@@ -78,6 +85,9 @@ const ProgramCycleSchema = new Schema<ProgramCycleDoc>(
     deviceId: { type: String, required: true, index: true },
     cycleId: { type: String, required: true, unique: true, index: true },
     programSlug: { type: String, required: true },
+    equipmentTier: { type: String, enum: ["none", "home"], required: true, default: "home" },
+    planVersion: { type: Number, required: true, default: 1 },
+    blockIndex: { type: Number, required: true, min: 1, default: 1 },
     startedAt: { type: Date, required: true },
     completedAt: Date,
   },
@@ -98,7 +108,7 @@ const DayLogSchema = new Schema<DayLogDoc>(
     deviceId: { type: String, required: true, index: true },
     cycleId: { type: String, required: true, index: true },
     programSlug: { type: String, required: true },
-    dayIndex: { type: Number, required: true, min: 0, max: 29 },
+    dayIndex: { type: Number, required: true, min: 0, max: 27 },
     status: { type: String, enum: ["completed", "partial"] },
     results: { type: [SetResultSchema], default: [] },
     completedAt: { type: Date, required: true },

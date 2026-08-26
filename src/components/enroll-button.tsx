@@ -39,7 +39,7 @@ export function EnrollButton({
   function enroll() {
     if (
       !window.confirm(
-        "Switch lines? The current cycle closes and a new 30-day cycle starts. History stays on file.",
+        "Switch lines? The current block closes and the next block of this line starts. History stays on file.",
       )
     )
       return;

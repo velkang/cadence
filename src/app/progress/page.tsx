@@ -107,8 +107,8 @@ export default async function ProgressPage() {
             </section>
 
             {progress.cycles.length > 0 && (
-              <section aria-label="Cycles">
-                <h2 className="label-mono text-ink-2">Cycles on file</h2>
+              <section aria-label="Blocks on file">
+                <h2 className="label-mono text-ink-2">Blocks on file</h2>
                 <ul className="mt-3 border-t border-hairline">
                   {[...progress.cycles].reverse().map((c) => {
                     const program = getProgram(c.programSlug);
@@ -124,7 +124,7 @@ export default async function ProgressPage() {
                           )}
                         </span>
                         <span className="tnum label-mono shrink-0 text-ink-2">
-                          {c.completedDays} days ·{" "}
+                          B{c.blockIndex} · {c.completedDays} days ·{" "}
                           {new Date(c.startedAt).toLocaleDateString("en-GB", {
                             day: "2-digit",
                             month: "short",
@@ -142,7 +142,7 @@ export default async function ProgressPage() {
             )}
 
             <section aria-label="Completed services">
-              <h2 className="label-mono text-ink-2">Completed services · current cycle</h2>
+              <h2 className="label-mono text-ink-2">Completed services · current block</h2>
               {state.completedDayIndexes.length === 0 ? (
                 <p className="label-mono mt-3 text-ink-2">
                   None yet — the first departure is on the board

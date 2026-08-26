@@ -1,8 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { connectDB } from "./db";
-import { Profile, WeightEntry, DayLog, ProgramCycle, type ProfileDoc } from "./models";
-import { getProgram, resolveDay, dayDurationLabel } from "./programs";
+import {
+  Profile,
+  WeightEntry,
+  DayLog,
+  ProgramCycle,
+  type ProfileDoc,
+  type EquipmentTierValue,
+} from "./models";
+import {
+  PLAN_VERSION,
+  getProgramPinned,
+  resolveDay,
+  dayDurationLabel,
+} from "./programs";
 import { pickMeals, type Meal } from "./meals";
+import type { MealFocus as MealFocusAlias } from "./programs";
 import { computeCurrentDayIndex, deriveCycleStatus } from "./progress";
 
 export type CycleStatus = "onboarding" | "active" | "complete";
@@ -11,12 +24,19 @@ export type ServiceState = {
   status: CycleStatus;
   profile: {
     heightCm: number;
+    equipmentTier: EquipmentTierValue;
     programSlug: string;
     enrolledAt: string;
+  } | null;
+  block: {
+    index: number;
+    totalDays: number;
+    weeks: number;
   } | null;
   today: {
     dayIndex: number;
     dayNumber: number;
+    week: number;
     kind: "workout" | "rest";
     focus: string;
     duration: string;
@@ -33,6 +53,7 @@ export type ServiceState = {
 export const EMPTY_STATE: ServiceState = {
   status: "onboarding",
   profile: null,
+  block: null,
   today: null,
   completedCount: 0,
   completedDayIndexes: [],
@@ -40,6 +61,29 @@ export const EMPTY_STATE: ServiceState = {
   weights: [],
   completion: null,
 };
+
+async function resolveActivePlan(profile: {
+  programSlug: string;
+  equipmentTier?: EquipmentTierValue;
+  activeCycleId?: string;
+}) {
+  const fallbackTier = profile.equipmentTier ?? "home";
+  let cycleDoc: {
+    planVersion?: number;
+    equipmentTier?: EquipmentTierValue;
+    blockIndex?: number;
+  } | null = null;
+  if (profile.activeCycleId) {
+    cycleDoc = await ProgramCycle.findOne({ cycleId: profile.activeCycleId })
+      .select({ planVersion: 1, equipmentTier: 1, blockIndex: 1 })
+      .lean();
+  }
+  const tier = cycleDoc?.equipmentTier ?? fallbackTier;
+  const planVersion = cycleDoc?.planVersion ?? PLAN_VERSION;
+  const blockIndex = cycleDoc?.blockIndex ?? 1;
+  const program = getProgramPinned(planVersion, profile.programSlug, tier, blockIndex);
+  return { program, tier, planVersion, blockIndex };
+}
 
 export async function getState(deviceId: string | null): Promise<ServiceState> {
   if (!deviceId) return EMPTY_STATE;
@@ -52,11 +96,12 @@ export async function getState(deviceId: string | null): Promise<ServiceState> {
       deviceId,
       profile.activeCycleId,
       profile.programSlug,
+      profile.equipmentTier ?? "home",
       profile.enrolledAt,
     );
   }
 
-  const program = getProgram(profile.programSlug);
+  const { program, blockIndex } = await resolveActivePlan(profile);
   const cycleId = profile.activeCycleId;
 
   await DayLog.updateMany(
@@ -76,14 +121,19 @@ export async function getState(deviceId: string | null): Promise<ServiceState> {
     status: deriveCycleStatus(logs.length),
     profile: {
       heightCm: profile.heightCm,
+      equipmentTier: profile.equipmentTier ?? "home",
       programSlug: profile.programSlug,
       enrolledAt: profile.enrolledAt.toISOString(),
     },
+    block: program
+      ? { index: blockIndex, totalDays: program.days.length, weeks: Math.ceil(program.days.length / 7) }
+      : null,
     today:
       day && program
         ? {
             dayIndex,
             dayNumber: day.day,
+            week: day.week,
             kind: day.kind,
             focus: day.focus,
             duration: dayDurationLabel(day),
@@ -113,23 +163,51 @@ async function ensureCycleRecord(
   deviceId: string,
   cycleId: string,
   programSlug: string,
+  equipmentTier: EquipmentTierValue,
   startedAt = new Date(),
+  blockIndex = 1,
 ): Promise<void> {
   await ProgramCycle.updateOne(
     { cycleId },
-    { $setOnInsert: { deviceId, cycleId, programSlug, startedAt } },
+    {
+      $setOnInsert: {
+        deviceId,
+        cycleId,
+        programSlug,
+        equipmentTier,
+        planVersion: PLAN_VERSION,
+        blockIndex,
+        startedAt,
+      },
+    },
     { upsert: true },
   );
 }
 
+async function nextBlockIndex(deviceId: string, programSlug: string): Promise<number> {
+  const last = await ProgramCycle.findOne({ deviceId, programSlug })
+    .sort({ blockIndex: -1 })
+    .select({ blockIndex: 1 })
+    .lean();
+  return (last?.blockIndex ?? 0) + 1;
+}
+
 export async function upsertProfile(
   deviceId: string,
-  input: { heightCm: number; programSlug: string; weightKg?: number | null },
+  input: {
+    heightCm: number;
+    programSlug: string;
+    equipmentTier?: EquipmentTierValue;
+    weightKg?: number | null;
+  },
 ): Promise<ProfileDoc> {
   await connectDB();
   const existing = await Profile.findOne({ deviceId });
   if (existing) {
     existing.heightCm = input.heightCm;
+    if (input.equipmentTier && input.equipmentTier !== existing.equipmentTier) {
+      existing.equipmentTier = input.equipmentTier;
+    }
     if (existing.programSlug !== input.programSlug) {
       existing.programSlug = input.programSlug;
       existing.activeCycleId = newCycleId();
@@ -140,12 +218,15 @@ export async function upsertProfile(
       deviceId,
       existing.activeCycleId,
       existing.programSlug,
+      existing.equipmentTier ?? "home",
       existing.enrolledAt,
+      await nextBlockIndex(deviceId, existing.programSlug),
     );
   } else {
     const created = await Profile.create({
       deviceId,
       heightCm: input.heightCm,
+      equipmentTier: input.equipmentTier ?? "home",
       programSlug: input.programSlug,
       activeCycleId: newCycleId(),
       enrolledAt: new Date(),
@@ -154,6 +235,7 @@ export async function upsertProfile(
       deviceId,
       created.activeCycleId,
       created.programSlug,
+      created.equipmentTier ?? "home",
       created.enrolledAt,
     );
   }
@@ -167,7 +249,7 @@ export async function upsertProfile(
 
 export type CycleOutcome =
   | { error: string; status: 401 | 400 }
-  | { ok: true; cycleId: string; programSlug: string };
+  | { ok: true; cycleId: string; programSlug: string; blockIndex: number };
 
 export async function startCycle(
   deviceId: string,
@@ -176,9 +258,13 @@ export async function startCycle(
   await connectDB();
   const profile = await Profile.findOne({ deviceId });
   if (!profile) return { error: "No profile.", status: 401 as const };
-  if (programSlug && !getProgram(programSlug)) {
+  const tier = profile.equipmentTier ?? "home";
+  const targetSlug = programSlug ?? profile.programSlug;
+  const program = getProgramPinned(PLAN_VERSION, targetSlug, tier);
+  if (!program) {
     return { error: "Unknown program.", status: 400 as const };
   }
+  const blockIndex = await nextBlockIndex(deviceId, targetSlug);
   profile.activeCycleId = newCycleId();
   if (programSlug) profile.programSlug = programSlug;
   profile.enrolledAt = new Date();
@@ -187,9 +273,25 @@ export async function startCycle(
     deviceId,
     profile.activeCycleId,
     profile.programSlug,
+    tier,
     profile.enrolledAt,
+    blockIndex,
   );
-  return { ok: true as const, cycleId: profile.activeCycleId, programSlug: profile.programSlug };
+  return {
+    ok: true as const,
+    cycleId: profile.activeCycleId,
+    programSlug: profile.programSlug,
+    blockIndex,
+  };
+}
+
+export async function getActiveProgram(deviceId: string | null) {
+  if (!deviceId) return null;
+  await connectDB();
+  const profile = await Profile.findOne({ deviceId }).lean();
+  if (!profile) return null;
+  const { program } = await resolveActivePlan(profile);
+  return program ?? null;
 }
 
 export async function hasProfile(deviceId: string): Promise<boolean> {
@@ -205,7 +307,14 @@ export async function addWeight(deviceId: string, kg: number) {
 
 export type CompleteOutcome =
   | { error: string; status: 401 | 409 | 422 }
-  | { ok: true; dayIndex: number; status: "completed" | "partial"; completedAt: Date };
+  | {
+      ok: true;
+      dayIndex: number;
+      status: "completed" | "partial";
+      completedAt: Date;
+      blockCompleted?: boolean;
+      nextBlockIndex?: number;
+    };
 
 type SubmittedSet = { slug: string; setsDone: number };
 
@@ -217,8 +326,15 @@ export async function completeDay(
   await connectDB();
   const profile = await Profile.findOne({ deviceId });
   if (!profile) return { error: "No profile.", status: 401 };
-  const program = getProgram(profile.programSlug);
+  const { program, planVersion, tier, blockIndex } = await resolveActivePlan({
+    programSlug: profile.programSlug,
+    equipmentTier: profile.equipmentTier,
+    activeCycleId: profile.activeCycleId,
+  });
   if (!program) return { error: "Enrolled program no longer exists.", status: 409 };
+  if (dayIndex < 0 || dayIndex >= program.days.length) {
+    return { error: `dayIndex must be 0–${program.days.length - 1}.`, status: 422 };
+  }
 
   const existing = await DayLog.findOne({
     deviceId,
@@ -239,7 +355,7 @@ export async function completeDay(
     .lean();
   const completedDayIndexes = logs.map((l) => l.dayIndex);
   if (deriveCycleStatus(completedDayIndexes.length) === "complete") {
-    return { error: "This cycle is already complete — start a new one.", status: 409 };
+    return { error: "This block is already complete — the next one boards automatically.", status: 409 };
   }
   const current = computeCurrentDayIndex(completedDayIndexes);
   if (dayIndex !== current) {
@@ -290,11 +406,40 @@ export async function completeDay(
     },
     { upsert: true, new: true, setDefaultsOnInsert: true },
   );
-  if (dayIndex === 29) {
+  if (dayIndex === program.days.length - 1) {
     await ProgramCycle.updateOne(
       { deviceId, cycleId: profile.activeCycleId },
       { $set: { completedAt: log.completedAt } },
     );
+    const nextBlock = blockIndex + 1;
+    const nextCycleId = newCycleId();
+    await ProgramCycle.updateOne(
+      { cycleId: nextCycleId },
+      {
+        $setOnInsert: {
+          deviceId,
+          cycleId: nextCycleId,
+          programSlug: profile.programSlug,
+          equipmentTier: tier,
+          planVersion,
+          blockIndex: nextBlock,
+          startedAt: log.completedAt,
+        },
+      },
+      { upsert: true },
+    );
+    await Profile.updateOne(
+      { deviceId },
+      { $set: { activeCycleId: nextCycleId, enrolledAt: log.completedAt } },
+    );
+    return {
+      ok: true,
+      dayIndex: log.dayIndex,
+      status: dayStatus,
+      completedAt: log.completedAt,
+      blockCompleted: true,
+      nextBlockIndex: nextBlock,
+    };
   }
   return { ok: true, dayIndex: log.dayIndex, status: dayStatus, completedAt: log.completedAt };
 }
@@ -355,6 +500,7 @@ export async function getProgress(deviceId: string | null) {
     cycles: cycles.map((cycle) => ({
       cycleId: cycle.cycleId,
       programSlug: cycle.programSlug,
+      blockIndex: cycle.blockIndex ?? 1,
       completedDays: counts.get(cycle.cycleId) ?? 0,
       startedAt: cycle.startedAt.toISOString(),
       lastAt: (cycle.completedAt ?? cycle.startedAt).toISOString(),
@@ -366,9 +512,13 @@ export async function getProgress(deviceId: string | null) {
 export function mealsForToday(
   programSlug: string,
   dayIndex: number,
-): { focus: string; slots: Record<"breakfast" | "lunch" | "dinner" | "recovery", Meal> } | null {
-  const program = getProgram(programSlug);
-  if (!program) return null;
+): {
+  focus: string;
+  mealFocus: MealFocusAlias;
+  slots: Record<"breakfast" | "lunch" | "dinner" | "recovery", Meal>;
+} | null {
+  const program = getProgramPinned(PLAN_VERSION, programSlug, "home");
+  if (!program || dayIndex < 0 || dayIndex >= program.days.length) return null;
   const day = resolveDay(program, dayIndex);
-  return { focus: day.focus, slots: pickMeals(day.mealFocus, day.day) };
+  return { focus: day.focus, mealFocus: day.mealFocus, slots: pickMeals(day.mealFocus, day.day) };
 }

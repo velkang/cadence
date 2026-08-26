@@ -17,6 +17,14 @@ export function assetUrl(slug: string, frame: 1 | 2 | 3): string {
   )}/frame-${frame}.png`;
 }
 
+export type EquipmentTier = "none" | "home";
+
+export const EQUIPMENT_TIERS: EquipmentTier[] = ["none", "home"];
+
+export const TIER_RANK: Record<EquipmentTier, number> = { none: 0, home: 1 };
+
+const BODYWEIGHT_ONLY = new Set(["Bodyweight"]);
+
 export const HOME_EQUIPMENT = new Set([
   "Bodyweight",
   "Dumbbell",
@@ -32,9 +40,22 @@ export const HOME_EQUIPMENT = new Set([
   "Doorway",
 ]);
 
-export function poolByMuscle(muscle: string): Exercise[] {
+export function equipmentForTier(tier: EquipmentTier): Set<string> {
+  return tier === "none" ? BODYWEIGHT_ONLY : HOME_EQUIPMENT;
+}
+
+export function tierAllows(tier: EquipmentTier, equipment: string): boolean {
+  return equipmentForTier(tier).has(equipment);
+}
+
+export function isEquipmentTier(value: unknown): value is EquipmentTier {
+  return value === "none" || value === "home";
+}
+
+export function poolByMuscle(muscle: string, tier: EquipmentTier): Exercise[] {
+  const allowed = equipmentForTier(tier);
   return searchExercises(muscle).filter(
-    (e) => e.primaryMuscle === muscle && !e.isStretch && HOME_EQUIPMENT.has(e.equipment),
+    (e) => e.primaryMuscle === muscle && !e.isStretch && allowed.has(e.equipment),
   );
 }
 

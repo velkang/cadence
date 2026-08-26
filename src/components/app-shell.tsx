@@ -19,7 +19,7 @@ export function StationHeader() {
         <Link href="/" className="expanded text-[19px] font-extrabold tracking-tight text-ink uppercase">
           Cadence
         </Link>
-        <span className="label-mono text-ink-2">30-day service</span>
+        <span className="label-mono text-ink-2">28-day blocks</span>
       </div>
     </header>
   );

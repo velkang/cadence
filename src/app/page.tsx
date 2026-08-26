@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { getDeviceId } from "@/lib/session";
-import { getState, mealsForToday, type ServiceState } from "@/lib/repo";
+import { getState, mealsForToday, getActiveProgram, type ServiceState } from "@/lib/repo";
 import { CycleButton } from "@/components/cycle-button";
-import { getProgram, resolveDay } from "@/lib/programs";
+import { resolveDay } from "@/lib/programs";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 import { Solari } from "@/components/solari";
 import { RouteStrip, type Stop } from "@/components/route-strip";
 import { WeightAdd } from "@/components/weight-add";
 import { TicketOffice } from "@/components/onboard";
 import { programSummary } from "@/lib/programs";
+import { MEAL_SLOTS } from "@/lib/meals";
 import { IconArrowRight, IconWrench } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
@@ -89,7 +90,7 @@ export default async function DashboardPage() {
                 Ticket office
               </h1>
               <p className="label-mono mt-1 text-ink-2">
-                One ticket · one line · thirty days
+                One ticket · one line · 28-day blocks that keep rolling
               </p>
             </div>
             <div className="p-5">
@@ -108,7 +109,7 @@ export default async function DashboardPage() {
   }
 
   if (state.status === "complete") {
-    const programName = getProgram(state.profile.programSlug)?.name ?? state.profile.programSlug;
+    const programName = (await getActiveProgram(await getDeviceId()))?.name ?? state.profile.programSlug;
     const started = state.completion ? new Date(state.completion.startedAt) : null;
     const ended = state.completion ? new Date(state.completion.lastAt) : null;
     const fmt = (d: Date | null) =>
@@ -120,23 +121,25 @@ export default async function DashboardPage() {
         <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-32">
           <p className="label-mono text-ink-2">{programName}</p>
           <h1 className="expanded text-[clamp(2.5rem,10vw,4.5rem)] leading-none font-black tracking-tight uppercase">
-            Line
+            Block
             <br />
             complete
           </h1>
           <section className="mt-6 border border-hairline bg-board px-5 py-5 text-paper">
-            <p className="label-mono text-amber">Service record · 30 of 30</p>
+            <p className="label-mono text-amber">
+              Service record · {state.completedCount} of {state.block?.totalDays ?? 28}
+            </p>
             <div className="tnum mt-3 grid grid-cols-2 gap-x-6 gap-y-2 font-mono text-sm">
               <span className="text-paper/60">First departure</span>
               <span className="text-right">{fmt(started)}</span>
               <span className="text-paper/60">Final stop</span>
               <span className="text-right">{fmt(ended)}</span>
               <span className="text-paper/60">Days served</span>
-              <span className="text-right">30</span>
+              <span className="text-right">{state.completedCount}</span>
             </div>
           </section>
           <section className="mt-8 space-y-3">
-            <CycleButton label="Run this line again" />
+            <CycleButton label="Run the next block" />
             <p className="label-mono text-ink-2">
               Or change lines at{" "}
               <Link href="/programs" className="underline decoration-hairline-strong underline-offset-4">
@@ -152,7 +155,7 @@ export default async function DashboardPage() {
     );
   }
 
-  const program = getProgram(state.profile.programSlug);
+  const program = await getActiveProgram(await getDeviceId());
   if (!program) {
     return (
       <>
@@ -195,23 +198,53 @@ export default async function DashboardPage() {
     state: doneSet.has(d.day - 1) ? "done" : d.day - 1 === today.dayIndex ? "today" : "upcoming",
   }));
   const meals = mealsForToday(program.slug, today.dayIndex);
-  const mealList = meals
-    ? (["breakfast", "lunch", "dinner", "recovery"] as const).map((slot) => ({
-        slot,
-        meal: meals.slots[slot],
-      }))
+  const mealSlots = meals
+    ? MEAL_SLOTS.filter((slot) => today.kind === "workout" || slot !== "recovery")
     : [];
+  const mealList = mealSlots.map((slot) => ({ slot, meal: meals!.slots[slot] }));
 
   return (
     <>
       <StationHeader />
       <DesktopNav />
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-32">
+        {state.block && state.block.index > 1 && state.completedCount === 0 && (
+          <section
+            aria-label={`Block ${state.block.index} boarding pass`}
+            className="mb-6 flex items-stretch border border-hairline-strong bg-card"
+          >
+            <div className="relative flex w-20 shrink-0 flex-col items-center justify-center border-r border-dashed border-hairline-strong py-3.5">
+              <span aria-hidden className="absolute -top-1.5 -right-1.5 h-3 w-3 rounded-full bg-paper" />
+              <span aria-hidden className="absolute -bottom-1.5 -right-1.5 h-3 w-3 rounded-full bg-paper" />
+              <span className="expanded tnum text-3xl font-black leading-none tracking-tight">
+                {state.block.index}
+              </span>
+              <span className="label-mono mt-1 text-[9px] text-ink-2">block</span>
+            </div>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+              <div className="min-w-0">
+                <p className="condensed text-base font-bold tracking-wide uppercase">
+                  Boards now
+                </p>
+                <p className="label-mono mt-0.5 text-ink-2">
+                  fresh cast · same line · history stays on file
+                </p>
+              </div>
+              <Link
+                href="/progress"
+                className="label-mono inline-flex shrink-0 items-center gap-1 text-ink underline decoration-hairline-strong underline-offset-4"
+              >
+                Previous blocks <IconArrowRight size={13} />
+              </Link>
+            </div>
+          </section>
+        )}
         <section aria-label="Board header" className="pb-5">
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="label-mono text-ink-2">
-                {program.name} · day {today.dayNumber} of 30
+                {program.name} · block {state.block?.index ?? 1} · week {today.week} · day{" "}
+                {today.dayNumber} of {state.block?.totalDays ?? 28}
               </p>
               <Solari
                 value={String(today.dayNumber)}
@@ -219,9 +252,9 @@ export default async function DashboardPage() {
               />
             </div>
             <div className="pb-2 text-right">
-              <p className="label-mono text-ink-2">service ends</p>
+              <p className="label-mono text-ink-2">block ends</p>
               <p className="tnum font-mono text-sm font-semibold">
-                DAY 30
+                DAY {state.block?.totalDays ?? 28}
               </p>
               <p className="label-mono mt-1 text-ink-2">
                 {state.completedCount} completed
@@ -233,7 +266,13 @@ export default async function DashboardPage() {
         <section aria-label="Today's departure" className="border border-hairline bg-board text-paper">
           <div className="flex items-center justify-between border-b border-board-line px-4 py-2.5">
             <h2 className="label-mono text-amber">Departures · today</h2>
-            <span className="label-mono text-paper/60">{day.kind === "rest" ? "MAINTENANCE" : "ON TIME"}</span>
+            <span className="label-mono text-paper/60">
+              {day.kind === "rest"
+                ? "MAINTENANCE"
+                : day.week === 4
+                  ? "EASED WEEK"
+                  : "ON TIME"}
+            </span>
           </div>
           {day.kind === "workout" ? (
             <div className="flex items-center justify-between gap-4 px-4 py-4">

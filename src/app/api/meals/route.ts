@@ -1,5 +1,6 @@
 import { getDeviceId } from "@/lib/session";
 import { getState, mealsForToday } from "@/lib/repo";
+import { plateGuide } from "@/lib/meals";
 
 export const dynamic = "force-dynamic";
 
@@ -9,5 +10,16 @@ export async function GET() {
     return Response.json({ error: "No active ticket." }, { status: 404 });
   }
   const meals = mealsForToday(state.profile.programSlug, state.today.dayIndex);
-  return Response.json({ focus: meals?.focus, slots: meals?.slots });
+  if (!meals) {
+    return Response.json({ error: "No active ticket." }, { status: 404 });
+  }
+  return Response.json({
+    focus: meals.focus,
+    dayKind: state.today.kind,
+    slots: meals.slots,
+    portions: plateGuide(
+      state.latestWeightKg,
+      state.today.kind === "rest" ? "rest" : meals.mealFocus,
+    ),
+  });
 }

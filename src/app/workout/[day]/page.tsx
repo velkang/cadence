@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getDeviceId } from "@/lib/session";
-import { getActiveDayLog, getState } from "@/lib/repo";
-import { getProgram, resolveDay, type WorkoutDay } from "@/lib/programs";
+import { getActiveDayLog, getState, getActiveProgram } from "@/lib/repo";
+import { resolveDay, DAYS_PER_BLOCK, type WorkoutDay } from "@/lib/programs";
 import { getExercise } from "@bryllim/workout-guide";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 import { WorkoutPlayer, type PlayerExercise } from "@/components/workout-player";
@@ -67,7 +67,7 @@ export default async function WorkoutPage({
 }) {
   const { day: dayParam } = await params;
   const dayIndex = Number(dayParam);
-  if (!Number.isInteger(dayIndex) || dayIndex < 0 || dayIndex > 29) {
+  if (!Number.isInteger(dayIndex) || dayIndex < 0 || dayIndex >= DAYS_PER_BLOCK) {
     redirect("/");
   }
   const deviceId = await getDeviceId();
@@ -75,7 +75,7 @@ export default async function WorkoutPage({
   if (!deviceId || !state.profile) {
     redirect("/");
   }
-  const program = getProgram(state.profile.programSlug);
+  const program = await getActiveProgram(deviceId);
   if (!program) redirect("/");
   const log = await getActiveDayLog(deviceId, dayIndex);
   const isCurrentDay = state.today?.dayIndex === dayIndex;

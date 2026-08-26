@@ -1,5 +1,6 @@
 import { getDeviceId, jsonError, sameOrigin } from "@/lib/session";
 import { completeDay } from "@/lib/repo";
+import { DAYS_PER_BLOCK } from "@/lib/programs";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +11,8 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   const dayIndex = Number(body?.dayIndex);
-  if (!Number.isInteger(dayIndex) || dayIndex < 0 || dayIndex > 29) {
-    return jsonError("dayIndex must be 0–29.", 400);
+  if (!Number.isInteger(dayIndex) || dayIndex < 0 || dayIndex >= DAYS_PER_BLOCK) {
+    return jsonError(`dayIndex must be 0–${DAYS_PER_BLOCK - 1}.`, 400);
   }
   const results = Array.isArray(body?.results)
     ? body.results.slice(0, 12).map((r: { slug?: unknown; setsDone?: unknown }) => ({

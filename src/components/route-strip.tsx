@@ -26,7 +26,7 @@ export function RouteStrip({ stops }: { stops: Stop[] }) {
       ref={ref}
       className="overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       role="list"
-      aria-label="30-day route"
+      aria-label="Block route"
     >
       <div className="flex min-w-max items-end px-[40vw] pb-1 md:px-[calc(50%-340px)]">
         {stops.map((s) => (

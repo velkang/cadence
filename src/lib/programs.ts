@@ -1,4 +1,13 @@
-import { getExercise, poolByMuscle, stretchPool, type Exercise } from "./catalog";
+import {
+  exercises,
+  getExercise,
+  equipmentForTier,
+  stretchPool,
+  TIER_RANK,
+  type EquipmentTier,
+  type Exercise,
+} from "./catalog";
+import { movementOf, type Pattern } from "./patterns";
 
 export type PrescriptionExercise = {
   slug: string;
@@ -8,9 +17,12 @@ export type PrescriptionExercise = {
   seconds?: number;
 };
 
+export type MealFocus = "core" | "legs" | "push" | "pull" | "full" | "rest";
+
 export type WorkoutDay = {
   kind: "workout";
   day: number;
+  week: 1 | 2 | 3 | 4;
   focus: string;
   mealFocus: MealFocus;
   exercises: PrescriptionExercise[];
@@ -19,6 +31,7 @@ export type WorkoutDay = {
 export type RestDay = {
   kind: "rest";
   day: number;
+  week: 1 | 2 | 3 | 4;
   focus: "Rest";
   mealFocus: "rest";
   note: string;
@@ -27,20 +40,23 @@ export type RestDay = {
 
 export type ProgramDay = WorkoutDay | RestDay;
 
-export type MealFocus = "core" | "legs" | "push" | "pull" | "full" | "rest";
-
 export type Program = {
   slug: string;
   name: string;
   line: string;
   tagline: string;
   description: string;
+  minTier: EquipmentTier;
+  bodyweightOnly: boolean;
   days: ProgramDay[];
   trainDays: number;
   restDays: number;
 };
 
-const TOTAL_DAYS = 30;
+export const DAYS_PER_BLOCK = 28;
+export const WEEKS_PER_BLOCK = 4;
+
+export const PLAN_VERSION = 1;
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -62,19 +78,17 @@ function shuffle<T>(pool: T[], rand: () => number): T[] {
   return out;
 }
 
-function prescribe(e: Exercise, day: number): PrescriptionExercise {
-  const phase = day <= 10 ? 0 : day <= 20 ? 1 : 2;
-  if (e.exerciseType === "duration") {
-    const seconds = [30, 40, 45][phase];
-    return { slug: e.slug, name: e.name, sets: phase === 2 ? 4 : 3, seconds };
-  }
-  if (e.exerciseType === "bodyweight_reps" || e.exerciseType === "assisted_bodyweight") {
-    return { slug: e.slug, name: e.name, sets: phase === 2 ? 4 : 3, reps: [12, 15, 12][phase] };
-  }
-  return { slug: e.slug, name: e.name, sets: phase === 2 ? 4 : 3, reps: [10, 12, 10][phase] };
+function rotate<T>(wave: readonly T[], by: number): T[] {
+  const n = wave.length;
+  const shift = ((by % n) + n) % n;
+  return Array.from({ length: n }, (_, i) => wave[(i + shift) % n]);
 }
 
-type Rotation = { label: string; muscles: string[]; mealFocus: MealFocus };
+type SlotPrefer = "compound" | "isolation" | "duration";
+
+type Slot = { accept: Pattern[]; prefer?: SlotPrefer };
+
+type Stop = { label: string; mealFocus: MealFocus; slots: Slot[] };
 
 type ProgramSpec = {
   slug: string;
@@ -82,11 +96,43 @@ type ProgramSpec = {
   line: string;
   tagline: string;
   description: string;
+  minTier: EquipmentTier;
+  bodyweightOnly?: boolean;
   pattern: ("W" | "R")[];
-  rotation: Rotation[];
+  rotation: Stop[];
   seed: number;
-  perDay: [number, number, number];
 };
+
+const SETS_BY_ROLE = {
+  primary: [3, 3, 4, 2],
+  secondary: [3, 3, 3, 2],
+  accessory: [2, 3, 3, 2],
+} as const;
+
+const REPS_WEIGHT_WAVE = [10, 12, 8, 10];
+const REPS_BODY_WAVE = [12, 15, 12, 12];
+const SECONDS_WAVE = [30, 40, 45, 30];
+
+function prescribe(
+  e: Exercise,
+  week: 1 | 2 | 3 | 4,
+  role: keyof typeof SETS_BY_ROLE,
+  blockIndex: number,
+): PrescriptionExercise {
+  const wi = week - 1;
+  const shift = (blockIndex - 1) % 3;
+  let sets: number = SETS_BY_ROLE[role][wi];
+  if (role === "accessory" && blockIndex > 1 && (blockIndex - 1) % 4 === 0) {
+    sets = Math.max(1, sets - 1);
+  }
+  if (e.exerciseType === "duration") {
+    return { slug: e.slug, name: e.name, sets, seconds: rotate(SECONDS_WAVE, shift)[wi] };
+  }
+  if (e.exerciseType === "bodyweight_reps" || e.exerciseType === "assisted_bodyweight") {
+    return { slug: e.slug, name: e.name, sets, reps: rotate(REPS_BODY_WAVE, shift)[wi] };
+  }
+  return { slug: e.slug, name: e.name, sets, reps: rotate(REPS_WEIGHT_WAVE, shift)[wi] };
+}
 
 const REST_NOTES = [
   "Published maintenance window. Recovery is part of the schedule — walk, stretch, sleep.",
@@ -95,62 +141,130 @@ const REST_NOTES = [
   "Track stands permitted. Light movement only; the next departure is loaded.",
 ];
 
-function buildProgram(spec: ProgramSpec): Program {
-  const rand = mulberry32(spec.seed);
-  const pools = new Map<string, Exercise[]>();
-  for (const r of spec.rotation) {
-    for (const m of r.muscles) {
-      if (!pools.has(m)) pools.set(m, shuffle(poolByMuscle(m), rand));
+let patternIndexCache: Map<Pattern, Exercise[]> | null = null;
+
+function exercisesByPattern(pattern: Pattern): Exercise[] {
+  if (!patternIndexCache) {
+    patternIndexCache = new Map();
+    for (const e of exercises) {
+      if (e.isStretch) continue;
+      const mv = movementOf(e.slug);
+      if (!mv) continue;
+      const list = patternIndexCache.get(mv.pattern) ?? [];
+      list.push(e);
+      patternIndexCache.set(mv.pattern, list);
     }
   }
+  return patternIndexCache.get(pattern) ?? [];
+}
+
+function filterPreferred(pool: Exercise[], prefer: SlotPrefer | undefined): Exercise[] {
+  if (!prefer) return [];
+  return pool.filter((e) => {
+    if (prefer === "duration") return e.exerciseType === "duration";
+    const mv = movementOf(e.slug);
+    if (!mv) return false;
+    return prefer === "compound" ? mv.klass === "compound" : mv.klass === "isolation";
+  });
+}
+
+function slotPool(
+  spec: ProgramSpec,
+  slot: Slot,
+  tier: EquipmentTier,
+  blockIndex: number,
+): Exercise[] {
+  const seedTier = spec.bodyweightOnly ? ("none" as EquipmentTier) : tier;
+  const allowed = equipmentForTier(seedTier);
+  const seen = new Set<string>();
+  const pool: Exercise[] = [];
+  for (const pattern of slot.accept) {
+    for (const e of exercisesByPattern(pattern)) {
+      if (seen.has(e.slug) || !allowed.has(e.equipment)) continue;
+      seen.add(e.slug);
+      pool.push(e);
+    }
+  }
+  const preferred = filterPreferred(pool, slot.prefer);
+  const usable = preferred.length >= 3 ? preferred : pool;
+  const ringSeed =
+    spec.seed * 7919 + blockIndex * 104729 + TIER_RANK[seedTier] * 1299709 +
+    slot.accept.join("+").length * 31;
+  return shuffle([...usable].sort((a, b) => a.slug.localeCompare(b.slug)), mulberry32(ringSeed));
+}
+
+class RingBox {
+  private rings = new Map<string, { pool: Exercise[]; cursor: number }>();
+
+  take(key: string, pool: Exercise[], banned: Set<string>): Exercise | null {
+    let ring = this.rings.get(key);
+    if (!ring) {
+      ring = { pool, cursor: 0 };
+      this.rings.set(key, ring);
+    }
+    const n = ring.pool.length;
+    if (n === 0) return null;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < n; i++) {
+        const candidate = ring.pool[(ring.cursor + i) % n];
+        if (pass === 0 && banned.has(candidate.slug)) continue;
+        ring.cursor = (ring.cursor + i + 1) % n;
+        return candidate;
+      }
+    }
+    return null;
+  }
+}
+
+function buildProgram(spec: ProgramSpec, tier: EquipmentTier, blockIndex: number): Program {
+  const seedTier = spec.bodyweightOnly ? ("none" as EquipmentTier) : tier;
+  const rand = mulberry32(spec.seed + blockIndex * 7919 + TIER_RANK[seedTier] * 15485863);
   const stretches = shuffle(stretchPool(), rand);
-
+  const rings = new RingBox();
   const days: ProgramDay[] = [];
-  let prevWorkoutSlugs: string[] = [];
-  let lastWorkoutSlugs: string[] = [];
-  let rotationIndex = Math.floor(rand() * spec.rotation.length);
+  let recentSlugs: string[] = [];
+  let trainCount = 0;
 
-  for (let i = 0; i < TOTAL_DAYS; i++) {
+  for (let i = 0; i < DAYS_PER_BLOCK; i++) {
     const day = i + 1;
+    const week = (Math.floor(i / 7) + 1) as 1 | 2 | 3 | 4;
     if (spec.pattern[i % spec.pattern.length] === "R") {
       days.push({
         kind: "rest",
         day,
+        week,
         focus: "Rest",
         mealFocus: "rest",
         note: REST_NOTES[i % REST_NOTES.length],
-        stretchSlugs: [stretches[i % stretches.length].slug, stretches[(i + 3) % stretches.length].slug],
+        stretchSlugs: [
+          stretches[i % stretches.length].slug,
+          stretches[(i + 3) % stretches.length].slug,
+        ],
       });
       continue;
     }
-    const rot = spec.rotation[rotationIndex % spec.rotation.length];
-    rotationIndex++;
-
-    const phase = day <= 10 ? 0 : day <= 20 ? 1 : 2;
-    const count = spec.perDay[phase];
+    const stop = spec.rotation[trainCount % spec.rotation.length];
+    trainCount++;
+    const recent = new Set(recentSlugs);
     const picked: PrescriptionExercise[] = [];
     const usedToday = new Set<string>();
-    const banned = new Set([...prevWorkoutSlugs, ...lastWorkoutSlugs]);
-    const pool = shuffle(
-      rot.muscles.flatMap((m) => pools.get(m) ?? []),
-      mulberry32(spec.seed + day * 7919),
-    );
-    const escapeHatch = pool.length >= count * 3;
-    for (const e of pool) {
-      if (picked.length >= count) break;
-      if (usedToday.has(e.slug)) continue;
-      if (banned.has(e.slug) && escapeHatch) continue;
-      usedToday.add(e.slug);
-      picked.push(prescribe(e, day));
-    }
-    prevWorkoutSlugs = lastWorkoutSlugs;
-    lastWorkoutSlugs = picked.map((x) => x.slug);
-
+    stop.slots.forEach((slot, slotIdx) => {
+      const role =
+        slotIdx === 0 ? "primary" : slotIdx === 1 ? "secondary" : ("accessory" as const);
+      const pool = slotPool(spec, slot, tier, blockIndex);
+      const ringKey = `${spec.slug}|${blockIndex}|${tier}|${stop.label}|${slotIdx}`;
+      const chosen = rings.take(ringKey, pool, new Set([...recent, ...usedToday]));
+      if (!chosen) return;
+      usedToday.add(chosen.slug);
+      picked.push(prescribe(chosen, week, role, blockIndex));
+    });
+    recentSlugs = [...recentSlugs, ...picked.map((p) => p.slug)].slice(-10);
     days.push({
       kind: "workout",
       day,
-      focus: rot.label,
-      mealFocus: rot.mealFocus,
+      week,
+      focus: stop.label,
+      mealFocus: stop.mealFocus,
       exercises: picked,
     });
   }
@@ -161,6 +275,8 @@ function buildProgram(spec: ProgramSpec): Program {
     line: spec.line,
     tagline: spec.tagline,
     description: spec.description,
+    minTier: spec.minTier,
+    bodyweightOnly: spec.bodyweightOnly ?? false,
     days,
     trainDays: days.filter((d) => d.kind === "workout").length,
     restDays: days.filter((d) => d.kind === "rest").length,
@@ -172,17 +288,34 @@ const SPECS: ProgramSpec[] = [
     slug: "core-line",
     name: "Core Line",
     line: "Abs",
-    tagline: "Twenty-two scheduled departures, eight maintenance windows.",
+    tagline: "Sixteen scheduled departures, twelve maintenance windows.",
     description:
-      "A midsection-focused 30-day line. Core carries every session, with hips and glutes called in as supporting stops.",
-    pattern: ["W", "W", "R", "W", "W", "R", "W"],
+      "A midsection-focused line. The core carries every session; glutes join as supporting stops. Four exact weeks, the last one eased back.",
+    minTier: "none",
+    pattern: ["W", "W", "R", "W", "R", "R", "W"],
     rotation: [
-      { label: "Core", muscles: ["Core"], mealFocus: "core" },
-      { label: "Core + Hips", muscles: ["Core", "Hips"], mealFocus: "core" },
-      { label: "Core + Glutes", muscles: ["Core", "Glutes"], mealFocus: "core" },
+      {
+        label: "Core",
+        mealFocus: "core",
+        slots: [
+          { accept: ["core"] },
+          { accept: ["core"] },
+          { accept: ["core"], prefer: "duration" },
+          { accept: ["core"] },
+        ],
+      },
+      {
+        label: "Core + Glutes",
+        mealFocus: "core",
+        slots: [
+          { accept: ["core"] },
+          { accept: ["thrust"] },
+          { accept: ["core"], prefer: "duration" },
+          { accept: ["glute-iso"] },
+        ],
+      },
     ],
     seed: 1101,
-    perDay: [4, 5, 5],
   },
   {
     slug: "lower-line",
@@ -190,15 +323,45 @@ const SPECS: ProgramSpec[] = [
     line: "Legs",
     tagline: "The heavy haul. Quads, glutes, hamstrings, calves.",
     description:
-      "A leg-first 30-day line. Big lower-body muscle groups rotate with generous recovery, because this line loads heaviest.",
-    pattern: ["W", "R", "W", "W", "R", "W", "W"],
+      "A leg-first line built around one main lift per session — squat or hinge lead, everything else supports. Loads heaviest, rests deliberately.",
+    minTier: "home",
+    pattern: ["W", "R", "W", "R", "W", "R", "R"],
     rotation: [
-      { label: "Quads + Glutes", muscles: ["Quads", "Glutes"], mealFocus: "legs" },
-      { label: "Hamstrings + Glutes", muscles: ["Hamstrings", "Glutes"], mealFocus: "legs" },
-      { label: "Full Lower", muscles: ["Legs", "Quads", "Hamstrings", "Calves"], mealFocus: "legs" },
+      {
+        label: "Quads + Glutes",
+        mealFocus: "legs",
+        slots: [
+          { accept: ["squat"], prefer: "compound" },
+          { accept: ["thrust"] },
+          { accept: ["lunge"] },
+          { accept: ["calf"] },
+          { accept: ["core"] },
+        ],
+      },
+      {
+        label: "Hamstrings + Glutes",
+        mealFocus: "legs",
+        slots: [
+          { accept: ["hinge"], prefer: "compound" },
+          { accept: ["thrust"] },
+          { accept: ["hinge"], prefer: "isolation" },
+          { accept: ["glute-iso"] },
+          { accept: ["calf"] },
+        ],
+      },
+      {
+        label: "Full Lower",
+        mealFocus: "legs",
+        slots: [
+          { accept: ["squat"], prefer: "compound" },
+          { accept: ["hinge"] },
+          { accept: ["lunge"] },
+          { accept: ["calf"] },
+          { accept: ["core"] },
+        ],
+      },
     ],
     seed: 2207,
-    perDay: [4, 5, 6],
   },
   {
     slug: "press-line",
@@ -206,55 +369,195 @@ const SPECS: ProgramSpec[] = [
     line: "Chest",
     tagline: "Chest, shoulders, triceps — the pushing service.",
     description:
-      "An upper-body push 30-day line. Chest leads every departure; shoulders and triceps ride along as the working blocks.",
-    pattern: ["W", "W", "R", "W", "R", "W", "W"],
+      "An upper-body push line. Horizontal and vertical pressing alternate as the main event; triceps and shoulders ride along as working blocks.",
+    minTier: "none",
+    pattern: ["W", "R", "W", "R", "W", "R", "W"],
     rotation: [
-      { label: "Chest + Triceps", muscles: ["Chest", "Triceps"], mealFocus: "push" },
-      { label: "Shoulders", muscles: ["Shoulders", "Triceps"], mealFocus: "push" },
-      { label: "Chest + Shoulders", muscles: ["Chest", "Shoulders"], mealFocus: "push" },
+      {
+        label: "Chest + Triceps",
+        mealFocus: "push",
+        slots: [
+          { accept: ["push-h"], prefer: "compound" },
+          { accept: ["push-h"], prefer: "isolation" },
+          { accept: ["arms", "push-h"] },
+          { accept: ["core"] },
+        ],
+      },
+      {
+        label: "Shoulders",
+        mealFocus: "push",
+        slots: [
+          { accept: ["push-v"], prefer: "compound" },
+          { accept: ["raise"] },
+          { accept: ["arms", "push-h"] },
+          { accept: ["core"] },
+        ],
+      },
+      {
+        label: "Chest + Shoulders",
+        mealFocus: "push",
+        slots: [
+          { accept: ["push-h"], prefer: "compound" },
+          { accept: ["push-v"], prefer: "compound" },
+          { accept: ["arms", "push-h"] },
+          { accept: ["core"] },
+        ],
+      },
     ],
     seed: 3309,
-    perDay: [4, 5, 5],
   },
   {
     slug: "the-network",
     name: "The Network",
     line: "Full body",
-    tagline: "Every line, one map. The whole system, 30 days.",
+    tagline: "Every line, one map. The whole system, on repeat.",
     description:
-      "The full-network 30-day pass. Push, pull, legs, and core rotate so nothing is missed and nothing is over-served.",
-    pattern: ["W", "W", "R", "W", "W", "R", "W"],
+      "The full-network pass. Squat, hinge, push, pull, and core rotate so nothing is missed and nothing is over-served.",
+    minTier: "home",
+    pattern: ["W", "W", "R", "W", "R", "W", "R"],
     rotation: [
-      { label: "Legs", muscles: ["Quads", "Glutes", "Hamstrings"], mealFocus: "legs" },
-      { label: "Push", muscles: ["Chest", "Shoulders", "Triceps"], mealFocus: "push" },
-      { label: "Pull", muscles: ["Back", "Lats", "Biceps", "Upper Back"], mealFocus: "pull" },
-      { label: "Core", muscles: ["Core"], mealFocus: "core" },
+      {
+        label: "Legs",
+        mealFocus: "legs",
+        slots: [
+          { accept: ["squat"], prefer: "compound" },
+          { accept: ["hinge"] },
+          { accept: ["lunge"] },
+          { accept: ["calf"] },
+          { accept: ["core"] },
+        ],
+      },
+      {
+        label: "Push",
+        mealFocus: "push",
+        slots: [
+          { accept: ["push-h"], prefer: "compound" },
+          { accept: ["push-v"] },
+          { accept: ["arms", "push-h"] },
+          { accept: ["core"] },
+        ],
+      },
+      {
+        label: "Pull",
+        mealFocus: "pull",
+        slots: [
+          { accept: ["pull-v"], prefer: "compound" },
+          { accept: ["pull-h"] },
+          { accept: ["raise"] },
+          { accept: ["core"] },
+        ],
+      },
+      {
+        label: "Core",
+        mealFocus: "core",
+        slots: [{ accept: ["core"] }, { accept: ["core"], prefer: "duration" }, { accept: ["core"] }],
+      },
     ],
     seed: 4423,
-    perDay: [5, 6, 6],
+  },
+  {
+    slug: "branch-line",
+    name: "Branch Line",
+    line: "Bodyweight",
+    tagline: "No platform required. The quiet loop that runs anywhere.",
+    description:
+      "A floor-and-bodyweight line engineered for zero equipment. Push, legs, and posture stops rotate through deep bodyweight pools — travel-proof by design.",
+    minTier: "none",
+    bodyweightOnly: true,
+    pattern: ["W", "R", "W", "R", "W", "R", "R"],
+    rotation: [
+      {
+        label: "Push",
+        mealFocus: "push",
+        slots: [
+          { accept: ["push-h"], prefer: "compound" },
+          { accept: ["push-h"], prefer: "isolation" },
+          { accept: ["raise"] },
+          { accept: ["core"] },
+        ],
+      },
+      {
+        label: "Legs",
+        mealFocus: "legs",
+        slots: [
+          { accept: ["lunge"], prefer: "compound" },
+          { accept: ["squat"] },
+          { accept: ["thrust"] },
+          { accept: ["calf"] },
+          { accept: ["core"] },
+        ],
+      },
+      {
+        label: "Core + Back",
+        mealFocus: "core",
+        slots: [
+          { accept: ["core"] },
+          { accept: ["core"], prefer: "duration" },
+          { accept: ["raise"] },
+          { accept: ["hinge"], prefer: "isolation" },
+        ],
+      },
+    ],
+    seed: 5527,
   },
 ];
 
-export const PROGRAMS: Program[] = SPECS.map(buildProgram);
+const programCache = new Map<string, Program>();
 
-export function getProgram(slug: string): Program | undefined {
-  return PROGRAMS.find((p) => p.slug === slug);
+export function getProgram(
+  slug: string,
+  tier: EquipmentTier = "home",
+  blockIndex = 1,
+): Program | undefined {
+  const spec = SPECS.find((p) => p.slug === slug);
+  if (!spec) return undefined;
+  if (TIER_RANK[tier] < TIER_RANK[spec.minTier]) return undefined;
+  const key = `${slug}|${spec.bodyweightOnly ? "none" : tier}|${blockIndex}`;
+  let program = programCache.get(key);
+  if (!program) {
+    program = buildProgram(spec, tier, blockIndex);
+    programCache.set(key, program);
+  }
+  return program;
 }
 
-export function programSummary() {
-  return PROGRAMS.map((p) => ({
-    slug: p.slug,
-    name: p.name,
-    line: p.line,
-    tagline: p.tagline,
-    description: p.description,
-    trainDays: p.trainDays,
-    restDays: p.restDays,
-  }));
+const GENERATORS: Record<
+  number,
+  (slug: string, tier: EquipmentTier, block: number) => Program | undefined
+> = {
+  1: getProgram,
+};
+
+export function getProgramPinned(
+  planVersion: number,
+  slug: string,
+  tier: EquipmentTier,
+  blockIndex = 1,
+): Program | undefined {
+  const generator = GENERATORS[planVersion] ?? GENERATORS[PLAN_VERSION];
+  return generator(slug, tier, blockIndex);
+}
+
+export function programSummary(tier: EquipmentTier = "home") {
+  return SPECS.filter((s) => TIER_RANK[tier] >= TIER_RANK[s.minTier]).map((s) => {
+    const p = getProgram(s.slug, tier)!;
+    return {
+      slug: p.slug,
+      name: p.name,
+      line: p.line,
+      tagline: p.tagline,
+      description: p.description,
+      minTier: p.minTier,
+      bodyweightOnly: p.bodyweightOnly,
+      weeks: WEEKS_PER_BLOCK,
+      trainDays: p.trainDays,
+      restDays: p.restDays,
+    };
+  });
 }
 
 export function resolveDay(program: Program, dayIndex: number): ProgramDay {
-  return program.days[Math.min(Math.max(dayIndex, 0), TOTAL_DAYS - 1)];
+  return program.days[Math.min(Math.max(dayIndex, 0), program.days.length - 1)];
 }
 
 export function dayDurationLabel(day: ProgramDay): string {

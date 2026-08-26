@@ -4,12 +4,27 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { IconCheck } from "./icons";
 import type { programSummary } from "@/lib/programs";
+import type { EquipmentTier } from "@/lib/catalog";
 
 type Summary = ReturnType<typeof programSummary>[number];
+
+const TIERS: { value: EquipmentTier; name: string; note: string }[] = [
+  {
+    value: "none",
+    name: "No equipment",
+    note: "Floor and bodyweight only — the Branch Line runs anywhere.",
+  },
+  {
+    value: "home",
+    name: "Home basics",
+    note: "Dumbbells, bands, pull-up bar, bench, odds and ends.",
+  },
+];
 
 export function TicketOffice({ programs }: { programs: Summary[] }) {
   const router = useRouter();
   const [slug, setSlug] = useState<string | null>(null);
+  const [tier, setTier] = useState<EquipmentTier>("home");
   const [unit, setUnit] = useState<"cm" | "ft">("cm");
   const [cm, setCm] = useState("");
   const [ft, setFt] = useState("");
@@ -42,7 +57,12 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
       const res = await fetch("/api/profile", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ heightCm: Math.round(heightCm * 10) / 10, programSlug: slug, weightKg: kg }),
+        body: JSON.stringify({
+          heightCm: Math.round(heightCm * 10) / 10,
+          programSlug: slug,
+          equipmentTier: tier,
+          weightKg: kg,
+        }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
@@ -56,9 +76,42 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
   return (
     <div className="space-y-8">
       <fieldset>
+        <legend className="label-mono mb-3 text-ink-2">What do you have?</legend>
+        <div className="grid gap-px border border-hairline bg-hairline sm:grid-cols-2">
+          {TIERS.map((t) => {
+            const active = tier === t.value;
+            return (
+              <button
+                key={t.value}
+                type="button"
+                onClick={() => {
+                  setTier(t.value);
+                  if (slug && !programs.some((p) => p.slug === slug)) setSlug(null);
+                }}
+                aria-pressed={active}
+                className={`press flex flex-col items-start gap-1 bg-card p-4 text-left ${
+                  active ? "!bg-ink !text-paper" : "text-ink"
+                }`}
+              >
+                <span className="flex w-full items-center justify-between">
+                  <span className="expanded text-base font-bold uppercase">{t.name}</span>
+                  {active && <IconCheck size={16} />}
+                </span>
+                <span className={`mt-1 text-[13px] leading-snug ${active ? "text-paper/85" : "text-ink-2"}`}>
+                  {t.note}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset>
         <legend className="label-mono mb-3 text-ink-2">Choose your line</legend>
         <div className="grid gap-px border border-hairline bg-hairline sm:grid-cols-2">
-          {programs.map((p) => {
+          {programs
+            .filter((p) => tier === "home" || p.minTier === "none")
+            .map((p) => {
             const active = slug === p.slug;
             return (
               <button
@@ -165,7 +218,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
         disabled={pending}
         className="press w-full border border-ink bg-signal px-5 py-4 text-center font-mono text-sm font-semibold tracking-[0.09em] text-paper uppercase disabled:opacity-60"
       >
-        {pending ? "Issuing…" : "Issue ticket — start day 1"}
+        {pending ? "Issuing…" : "Issue ticket — start block 1"}
       </button>
     </div>
   );

@@ -1,9 +1,10 @@
 # Cadence
 
-A guided 30-day workout service. Pick a line (Abs, Legs, Chest, Full Body), follow one
-scheduled session per day with illustrated exercises, eat from a dining-car menu that
-follows the day's training focus, and track your weight as a punched-ticket record.
-Rest days are published maintenance windows, not gaps.
+A guided training service. Pick a line (Abs, Legs, Chest, Full Body, or the
+equipment-free Branch Line), follow one scheduled session per day in 28-day
+blocks that chain forever, eat from a dining-car menu that follows the day's
+training focus, and track your weight as a punched-ticket record. Rest days are
+published maintenance windows, not gaps.
 
 Exercise illustrations come from [`@bryllim/workout-guide`](https://github.com/bryllim/workout-guide)
 (302 exercises × 3 frames).
@@ -59,18 +60,36 @@ pnpm test   # set MONGODB_URI to include integration tests
 
 ## How programs work
 
-- Four lines: Core Line (abs), Lower Line (legs), Press Line (chest), The Network
-  (full body). Each is a deterministic 30-day flow generated from the exercise catalog.
+- Five lines: Core Line (abs), Lower Line (legs), Press Line (chest), The Network
+  (full body), and Branch Line (bodyweight-only, runs anywhere). Each is a
+  deterministic 28-day block generated from the exercise catalog.
+- **Equipment tiers**: onboarding asks once — no equipment, or home basics
+  (dumbbells, bands, pull-up bar, bench…). Lines regenerate from the tier's pool;
+  home-only lines are hidden below their minimum tier.
+- **Engineered sessions**: every exercise is classified by movement pattern
+  (squat, hinge, lunge, push-h/v, pull-h/v, thrust, core, arms, raise, calf,
+  carry) and class (compound/isolation). Day templates fill ordered slots — main
+  compound lift first, then secondary and accessory work — so sessions read
+  top-down in the order you perform them.
+- **Weekly waves**: each 28-day block is four exact weeks. Weeks 1–3 accumulate
+  (reps and sets climb; week 3 adds a top set), week 4 is a deload. Exercise casts
+  rotate week to week from deep pools; thin slots (calves) repeat on purpose.
+- **Blocks chain automatically**: finishing day 28 completes a block and the next one
+  boards immediately — fresh cast, shifted rep waves, same line. A boarding-pass
+  banner marks every block start; full history stays on file at Tickets. Each line
+  counts its own blocks; switching lines and back resumes where that line left off.
+- **Meals follow the day's service**: the dining car picks from a curated menu
+  filtered by training focus, with an adaptive no-repeat window (up to five days
+  per slot where the pool allows), a re-roll button, veg and prep-time tags, and
+  a plate-math guide scaled from your latest weight (protein 1.6–2.0 g/kg,
+  carbs banded by session type). Guidance only — never goal or target framing.
 - Days are workouts (muscle focus + 4–6 prescribed exercises with sets/reps/durations)
-  or rest. Volume ramps across days 1–10, 11–20, and 21–30.
-- Progression is server-enforced: only the active cycle's current day can be completed;
-  submitted exercises must match that day's prescription; planned sets are server-owned.
+  or rest. Progression is server-enforced: only the active cycle's current day can be
+  completed; submitted exercises must match that day's prescription; planned sets are
+  server-owned. Active cycles are pinned to the plan version and tier they started on,
+  so engine upgrades never move goalposts mid-block.
 - Completions are `completed` (all sets) or `partial` (some sets). Zero-set workouts
   are rejected.
-- Each enrollment or program switch opens a **cycle** (`cycleId`). Finishing day 30
-  completes the cycle; you can repeat the line or switch — history stays on file.
-- Completed days open as read-only service records. Future days cannot be previewed or
-  completed before the active day.
 - Identity is a single-user device cookie (`cadence_device`, httpOnly). There is no
   auth: anyone with the cookie is the user. Do not deploy this publicly expecting
   multi-user isolation.

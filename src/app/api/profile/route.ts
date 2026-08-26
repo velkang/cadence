@@ -1,6 +1,7 @@
 import { ensureDeviceId, getDeviceId, jsonError, sameOrigin } from "@/lib/session";
 import { getState, upsertProfile } from "@/lib/repo";
-import { getProgram } from "@/lib/programs";
+import { getProgramPinned, PLAN_VERSION } from "@/lib/programs";
+import { isEquipmentTier } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -15,11 +16,16 @@ export async function POST(request: Request) {
   const heightCm = Number(body?.heightCm);
   const programSlug = String(body?.programSlug ?? "");
   const weightKg = body?.weightKg != null ? Number(body.weightKg) : null;
+  const equipmentTier = body?.equipmentTier;
 
   if (!Number.isFinite(heightCm) || heightCm < 100 || heightCm > 250) {
     return jsonError("Height must be between 100 and 250 cm.", 400);
   }
-  if (!getProgram(programSlug)) {
+  if (equipmentTier != null && !isEquipmentTier(equipmentTier)) {
+    return jsonError("Equipment must be none or home.", 400);
+  }
+  const tier = isEquipmentTier(equipmentTier) ? equipmentTier : undefined;
+  if (!getProgramPinned(PLAN_VERSION, programSlug, tier ?? "home")) {
     return jsonError("Unknown program.", 400);
   }
   if (weightKg != null && (!Number.isFinite(weightKg) || weightKg < 25 || weightKg > 400)) {
@@ -27,7 +33,7 @@ export async function POST(request: Request) {
   }
 
   const deviceId = await ensureDeviceId(request);
-  await upsertProfile(deviceId, { heightCm, programSlug, weightKg });
+  await upsertProfile(deviceId, { heightCm, programSlug, equipmentTier: tier, weightKg });
   const state = await getState(deviceId);
   return Response.json(state, { status: 201 });
 }

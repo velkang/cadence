@@ -11,7 +11,7 @@ import {
   getProgress,
 } from "@/lib/repo";
 import { Profile, WeightEntry, DayLog, ProgramCycle } from "@/lib/models";
-import { getProgram } from "@/lib/programs";
+import { getProgram, DAYS_PER_BLOCK } from "@/lib/programs";
 
 const URI = process.env.MONGODB_URI;
 const createdDeviceIds: string[] = [];
@@ -22,8 +22,8 @@ const d = () => {
   return id;
 };
 
-async function fullWorkoutResults(programSlug: string, dayIndex: number) {
-  const program = getProgram(programSlug)!;
+async function fullWorkoutResults(programSlug: string, dayIndex: number, blockIndex = 1) {
+  const program = getProgram(programSlug, "home", blockIndex)!;
   const day = program.days[dayIndex];
   if (day.kind === "rest") return [];
   return day.exercises.map((e) => ({ slug: e.slug, setsDone: e.sets }));
@@ -122,7 +122,7 @@ describe.skipIf(!URI)("service integration", () => {
     const id = d();
     await upsertProfile(id, { heightCm: 181, programSlug: "core-line" });
     const program = getProgram("core-line")!;
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < DAYS_PER_BLOCK; i++) {
       const day = program.days[i];
       const res = await completeDay(id, i, day.kind === "workout" ? await fullWorkoutResults("core-line", i) : []);
       expect(res).toMatchObject({ ok: true });
@@ -132,38 +132,61 @@ describe.skipIf(!URI)("service integration", () => {
     expect(state.completedDayIndexes.length).toBeGreaterThan(0);
   });
 
-  it("marks the cycle complete at day 30 and starts a fresh cycle on request", async () => {
+  it("chains into the next block automatically at the final day", async () => {
     const id = d();
     await upsertProfile(id, { heightCm: 177, programSlug: "core-line" });
     const program = getProgram("core-line")!;
 
-    for (let i = 0; i < 30; i++) {
-      const outcome = await completeDay(
+    let last: Awaited<ReturnType<typeof completeDay>> | null = null;
+    for (let i = 0; i < DAYS_PER_BLOCK; i++) {
+      last = await completeDay(
         id,
         i,
         program.days[i].kind === "workout" ? await fullWorkoutResults("core-line", i) : [],
       );
-      expect(outcome).toMatchObject({ ok: true });
+      expect(last).toMatchObject({ ok: true, dayIndex: i });
     }
+    expect(last).toMatchObject({ blockCompleted: true, nextBlockIndex: 2 });
 
-    const done = await getState(id);
-    expect(done.status).toBe("complete");
-    expect(done.today).toBeNull();
-    expect(done.completion).not.toBeNull();
+    const chained = await getState(id);
+    expect(chained.status).toBe("active");
+    expect(chained.block?.index).toBe(2);
+    expect(chained.today?.dayNumber).toBe(1);
+    expect(chained.completedCount).toBe(0);
 
-    const late = await completeDay(id, 29, []);
-    expect(late).toMatchObject({ ok: true, dayIndex: 29 });
+    const stale = await completeDay(id, DAYS_PER_BLOCK - 1, []);
+    expect(stale).toHaveProperty("error");
 
-    const second = await startCycle(id);
-    expect(second).toMatchObject({ ok: true });
-    const restarted = await getState(id);
-    expect(restarted.status).toBe("active");
-    expect(restarted.today?.dayNumber).toBe(1);
-    expect(restarted.completedCount).toBe(0);
+    const blockTwoDayOne = await fullWorkoutResults("core-line", 0, 2);
+    expect(await completeDay(id, 0, blockTwoDayOne)).toMatchObject({ ok: true, dayIndex: 0 });
 
     const progress = await getProgress(id);
-    expect(progress.cycles.length).toBeGreaterThanOrEqual(2);
+    expect(progress.cycles.map((c) => c.blockIndex)).toEqual(expect.arrayContaining([1, 2]));
+
+    const third = await startCycle(id);
+    expect(third).toMatchObject({ ok: true, blockIndex: 3 });
   }, 120000);
+
+  it("resumes a line's own block count when switching back to it", async () => {
+    const id = d();
+    await upsertProfile(id, { heightCm: 176, programSlug: "core-line" });
+    await completeDay(id, 0, await fullWorkoutResults("core-line", 0));
+
+    await upsertProfile(id, { heightCm: 176, programSlug: "branch-line" });
+    const switched = await getState(id);
+    expect(switched.profile?.programSlug).toBe("branch-line");
+    expect(switched.block?.index).toBe(1);
+    expect(switched.completedCount).toBe(0);
+
+    await upsertProfile(id, { heightCm: 176, programSlug: "core-line" });
+    const backHome = await getState(id);
+    expect(backHome.profile?.programSlug).toBe("core-line");
+    expect(backHome.block?.index).toBe(2);
+    expect(backHome.completedCount).toBe(0);
+
+    const progress = await getProgress(id);
+    expect(progress.cycles).toHaveLength(3);
+  });
 
   it("opens a new cycle when switching programs", async () => {
     const id = d();
@@ -178,5 +201,48 @@ describe.skipIf(!URI)("service integration", () => {
     const progress = await getProgress(id);
     expect(progress.cycles).toHaveLength(2);
     expect(progress.cycles.map((cycle) => cycle.completedDays)).toEqual([1, 0]);
+  });
+
+  it("pins tier and plan version on cycles and keeps the block alive across tier changes", async () => {
+    const id = d();
+    await upsertProfile(id, {
+      heightCm: 180,
+      programSlug: "branch-line",
+      equipmentTier: "none",
+    });
+    const first = await getState(id);
+    expect(first.profile?.equipmentTier).toBe("none");
+
+    await completeDay(id, 0, await fullWorkoutResults("branch-line", 0));
+    await upsertProfile(id, {
+      heightCm: 180,
+      programSlug: "branch-line",
+      equipmentTier: "home",
+    });
+    const afterTierChange = await getState(id);
+    expect(afterTierChange.profile?.equipmentTier).toBe("home");
+    expect(afterTierChange.completedCount).toBe(1);
+    expect(afterTierChange.today?.dayNumber).toBe(2);
+
+    const progress = await getProgress(id);
+    expect(progress.cycles).toHaveLength(1);
+    expect(progress.cycles[0].blockIndex).toBe(1);
+  });
+
+  it("advances the line's block index on each restart", async () => {
+    const id = d();
+    await upsertProfile(id, { heightCm: 178, programSlug: "branch-line" });
+    const initial = await getState(id);
+    expect(initial.block?.index).toBe(1);
+
+    const second = await startCycle(id);
+    expect(second).toMatchObject({ ok: true, blockIndex: 2 });
+    const third = await startCycle(id);
+    expect(third).toMatchObject({ ok: true, blockIndex: 3 });
+
+    const state = await getState(id);
+    expect(state.block?.index).toBe(3);
+    expect(state.today?.dayNumber).toBe(1);
+    expect(state.completedCount).toBe(0);
   });
 });

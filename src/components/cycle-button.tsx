@@ -27,7 +27,7 @@ export function CycleButton({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        setError(data?.error ?? "Could not start the cycle.");
+        setError(data?.error ?? "Could not start the next block.");
         return;
       }
       router.refresh();
