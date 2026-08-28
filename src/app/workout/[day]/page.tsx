@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/identity";
 import { getActiveDayLog, getState, getActiveProgram } from "@/lib/repo";
 import { resolveDay, DAYS_PER_BLOCK, type WorkoutDay } from "@/lib/programs";
+import { exerciseDescription } from "@/lib/descriptions";
 import { getExercise } from "@bryllim/workout-guide";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 import { WorkoutPlayer, type PlayerExercise } from "@/components/workout-player";
@@ -43,13 +44,17 @@ function CompletedWorkout({
       <ul className="border-t border-hairline">
         {day.exercises.map((exercise) => {
           const result = resultBySlug.get(exercise.slug);
+          const desc = exerciseDescription(exercise.slug);
           return (
             <li key={exercise.slug} className="flex items-center gap-4 border-b border-hairline py-3">
               <ExerciseFigure slug={exercise.slug} name={exercise.name} size={72} cycling={false} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{exercise.name}</p>
-                <p className="tnum label-mono mt-1 text-ink-2">
+                <p className="tnum label-mono mt-0.5 text-ink-2">
                   {result?.setsDone ?? 0} of {result?.setsPlanned ?? exercise.sets} sets landed
+                </p>
+                <p className="mt-1 text-xs leading-snug text-ink-2">
+                  {desc}
                 </p>
               </div>
             </li>
@@ -110,10 +115,13 @@ export default async function WorkoutPage({
                   return (
                     <li key={slug} className="flex items-center gap-4 border-b border-hairline py-3">
                       <ExerciseFigure slug={slug} name={ex.name} size={72} cycling={false} />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold">{ex.name}</p>
                         <p className="label-mono mt-0.5 text-ink-2">
                           Hold 45s each side · {ex.primaryMuscle}
+                        </p>
+                        <p className="mt-1 text-xs leading-snug text-ink-2">
+                          {exerciseDescription(slug)}
                         </p>
                       </div>
                     </li>
@@ -156,6 +164,7 @@ export default async function WorkoutPage({
                 name: e.name,
                 muscle: ex?.primaryMuscle ?? "—",
                 equipment: ex?.equipment ?? "—",
+                description: exerciseDescription(e.slug),
                 sets: e.sets,
                 reps: e.reps,
                 seconds: e.seconds,

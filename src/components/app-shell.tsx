@@ -79,19 +79,34 @@ export function PlatformNav() {
     >
       <ul className="mx-auto grid max-w-2xl grid-cols-5">
         {STOPS.map(({ href, label, icon: Icon }) => {
-          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+          const active =
+            href === "/"
+              ? pathname === "/" || pathname.startsWith("/workout")
+              : pathname.startsWith(href);
           return (
-            <li key={href}>
-              <a
+            <li key={href} className="relative">
+              <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`press flex min-h-[60px] flex-col items-center justify-center gap-1 border-r border-hairline last:border-r-0 ${
-                  active ? "text-ink" : "text-ink-2"
+                className={`press flex min-h-[60px] flex-col items-center justify-center gap-1 border-r border-hairline last:border-r-0 transition-colors ${
+                  active
+                    ? "bg-card text-ink font-bold after:absolute after:top-0 after:inset-x-0 after:h-0.5 after:bg-signal"
+                    : "text-ink-2 hover:text-ink"
                 }`}
               >
-                <Icon size={21} strokeWidth={active ? 2 : 1.5} />
-                <span className="label-mono text-[10px] leading-none">{label}</span>
-              </a>
+                <Icon
+                  size={21}
+                  strokeWidth={active ? 2.2 : 1.5}
+                  className={active ? "text-signal" : ""}
+                />
+                <span
+                  className={`label-mono text-[10px] leading-none ${
+                    active ? "text-ink font-bold" : ""
+                  }`}
+                >
+                  {label}
+                </span>
+              </Link>
             </li>
           );
         })}
@@ -106,19 +121,30 @@ export function DesktopNav() {
     <nav aria-label="Stations" className="hidden border-b border-hairline md:block">
       <ul className="mx-auto flex max-w-2xl px-5">
         {STOPS.map(({ href, label, icon: Icon }) => {
-          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+          const active =
+            href === "/"
+              ? pathname === "/" || pathname.startsWith("/workout")
+              : pathname.startsWith(href);
           return (
-            <li key={href} className="flex-1 border-r border-hairline last:border-r-0">
-              <a
+            <li key={href} className="relative flex-1 border-r border-hairline last:border-r-0">
+              <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`press flex min-h-[52px] w-full items-center justify-center gap-2.5 ${
-                  active ? "text-ink" : "text-ink-2"
+                className={`press flex min-h-[52px] w-full items-center justify-center gap-2.5 transition-colors ${
+                  active
+                    ? "bg-card text-ink font-semibold after:absolute after:bottom-0 after:inset-x-0 after:h-0.5 after:bg-signal"
+                    : "text-ink-2 hover:text-ink"
                 }`}
               >
-                <Icon size={18} strokeWidth={active ? 2 : 1.5} />
-                <span className="label-mono text-[11px]">{label}</span>
-              </a>
+                <Icon
+                  size={18}
+                  strokeWidth={active ? 2.2 : 1.5}
+                  className={active ? "text-signal" : ""}
+                />
+                <span className={`label-mono text-[11px] ${active ? "text-ink font-bold" : ""}`}>
+                  {label}
+                </span>
+              </Link>
             </li>
           );
         })}

@@ -3,13 +3,14 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ExerciseFigure } from "./exercise-figure";
-import { IconCheck, IconPause, IconPlay, IconArrowRight, IconClock } from "./icons";
+import { IconPause, IconPlay, IconArrowRight, IconClock } from "./icons";
 
 export type PlayerExercise = {
   slug: string;
   name: string;
   muscle: string;
   equipment: string;
+  description?: string;
   sets: number;
   reps?: number;
   seconds?: number;
@@ -52,12 +53,28 @@ export function WorkoutPlayer({
     return () => clearInterval(t);
   }, [restActive]);
 
-  function toggleSet() {
-    const next = completed >= ex.sets ? 0 : completed + 1;
-    setDone((d) => ({ ...d, [ex.slug]: next }));
-    if (next > completed && next < ex.sets + (exIdx < exercises.length - 1 ? 0 : 1)) {
-      setRest(60);
+  function landSet() {
+    if (completed >= ex.sets) {
+      if (exIdx < exercises.length - 1) {
+        setExIdx((i) => i + 1);
+        setRest(null);
+      } else {
+        finish();
+      }
+      return;
     }
+    const next = completed + 1;
+    setDone((d) => ({ ...d, [ex.slug]: next }));
+    if (next < ex.sets) {
+      setRest(60);
+    } else {
+      setRest(null);
+    }
+  }
+
+  function resetSets() {
+    setDone((d) => ({ ...d, [ex.slug]: 0 }));
+    setRest(null);
   }
 
   function finish() {
@@ -112,39 +129,83 @@ export function WorkoutPlayer({
         </div>
         <div className="flex items-center gap-4 p-4">
           <ExerciseFigure slug={ex.slug} name={ex.name} size={132} cycling={cycling} />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h2 className="text-lg leading-tight font-bold">{ex.name}</h2>
             <p className="label-mono mt-1 text-ink-2">{ex.muscle}</p>
-            <p className="tnum mt-3 font-mono text-2xl font-semibold">
+            <p className="tnum mt-2 font-mono text-2xl font-semibold">
               {ex.seconds
                 ? `${ex.sets} × ${ex.seconds}s`
                 : `${ex.sets} × ${ex.reps}`}
             </p>
+            {ex.description && (
+              <p className="mt-2.5 border-t border-hairline pt-2.5 text-[13px] leading-snug text-ink-2">
+                {ex.description}
+              </p>
+            )}
           </div>
         </div>
-        <div className="border-t border-hairline p-3">
-          <div className="flex gap-px bg-hairline" role="group" aria-label="Sets">
-            {Array.from({ length: ex.sets }, (_, s) => {
-              const setDone = s < completed;
-              return (
+        <div className="border-t border-hairline p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="label-mono text-ink-2">Sets</span>
+            <div className="flex items-center gap-3">
+              <span className="tnum font-mono text-xs font-semibold text-ink">
+                {completed} of {ex.sets} landed
+              </span>
+              {completed > 0 && (
                 <button
-                  key={s}
                   type="button"
-                  onClick={toggleSet}
-                  aria-pressed={setDone}
-                  className={`press flex min-h-[48px] flex-1 items-center justify-center gap-1.5 font-mono text-xs font-semibold tracking-[0.08em] uppercase ${
-                    setDone ? "!bg-ink !text-paper" : "bg-card text-ink-2"
-                  }`}
+                  onClick={resetSets}
+                  className="label-mono text-[10px] text-ink-2 underline decoration-hairline hover:text-ink"
                 >
-                  {setDone && <IconCheck size={13} />}
-                  Set {s + 1}
+                  Reset
                 </button>
+              )}
+            </div>
+          </div>
+
+          <div
+            className="flex gap-1.5"
+            role="progressbar"
+            aria-valuenow={completed}
+            aria-valuemin={0}
+            aria-valuemax={ex.sets}
+            aria-label={`${completed} of ${ex.sets} sets completed`}
+          >
+            {Array.from({ length: ex.sets }, (_, s) => {
+              const isDone = s < completed;
+              const isCurrent = s === completed;
+              return (
+                <div
+                  key={s}
+                  className={`h-2 flex-1 rounded-[1px] transition-colors ${
+                    isDone
+                      ? "bg-ink"
+                      : isCurrent
+                        ? "bg-signal"
+                        : "bg-hairline-strong"
+                  }`}
+                />
               );
             })}
           </div>
-          <p className="label-mono mt-2 text-ink-2">
-            Tap a set as you land it — the clock starts between sets
-          </p>
+
+          <button
+            type="button"
+            onClick={landSet}
+            className={`press w-full border py-3.5 px-4 font-mono text-sm font-bold uppercase tracking-[0.09em] text-paper transition-colors ${
+              completed < ex.sets
+                ? "border-ink bg-signal"
+                : exIdx < exercises.length - 1
+                  ? "border-ink bg-ink"
+                  : "border-ink bg-signal"
+            }`}
+          >
+            {completed < ex.sets
+              ? `Start set ${completed + 1}`
+              : exIdx < exercises.length - 1
+                ? "Next exercise →"
+                : "Close service"}
+          </button>
         </div>
       </section>
 

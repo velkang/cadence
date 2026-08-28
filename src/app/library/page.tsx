@@ -1,4 +1,5 @@
 import { exercises, searchExercises } from "@bryllim/workout-guide";
+import { exerciseDescription } from "@/lib/descriptions";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 import { ExerciseFigure } from "@/components/exercise-figure";
 import { IconSearch } from "@/components/icons";
@@ -102,18 +103,21 @@ export default async function LibraryPage({
                   <span className="label-mono text-ink-2 group-open:hidden">Open</span>
                   <span className="label-mono hidden text-ink group-open:inline">Close</span>
                 </summary>
-                <div className="flex items-center gap-4 pb-4 pl-1">
+                <div className="flex flex-col gap-3 pb-4 pl-1 sm:flex-row sm:items-start">
                   <ExerciseFigure slug={e.slug} name={e.name} size={128} cycling />
-                  <div className="min-w-0 text-[13px] text-ink-2">
-                    <p className="font-mono text-xs text-ink">
+                  <div className="min-w-0 flex-1 text-[13px] text-ink-2">
+                    <p className="font-mono text-xs text-ink uppercase">
                       {e.exerciseType.replace(/_/g, " ")}
                     </p>
                     <p className="mt-1">
                       Primary: {e.primaryMuscle}
                       {e.secondaryMuscles.length > 0 && ` · Also: ${e.secondaryMuscles.join(", ")}`}
                     </p>
-                    <p className="mt-1">Equipment: {e.equipment}</p>
-                    <p className="mt-1 font-mono text-[11px]">
+                    <p className="mt-0.5">Equipment: {e.equipment}</p>
+                    <p className="mt-2 border-t border-hairline pt-2 text-ink">
+                      {exerciseDescription(e.slug)}
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] text-ink-2">
                       index ref: {e.slug}
                     </p>
                   </div>

@@ -32,8 +32,8 @@ export function ExerciseFigure({
           style={
             cycling
               ? {
-                  animation: "fig-cycle 3.9s linear infinite",
-                  animationDelay: `${-1.3 * i}s`,
+                  animation: "fig-cycle 1.8s linear infinite",
+                  animationDelay: `${-0.6 * i}s`,
                 }
               : { opacity: f === 2 ? 1 : 0 }
           }
