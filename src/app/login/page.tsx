@@ -6,7 +6,7 @@ import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "The gate" };
+export const metadata = { title: "Sign In" };
 
 export default async function LoginPage() {
   const user = await getCurrentUser();
@@ -18,9 +18,9 @@ export default async function LoginPage() {
       <main className="mx-auto w-full max-w-md flex-1 px-5 pt-10 pb-32">
         <div className="border border-hairline bg-card">
           <div className="border-b border-hairline px-5 py-4">
-            <h1 className="expanded text-2xl font-extrabold uppercase tracking-tight">The gate</h1>
+            <h1 className="expanded text-2xl font-extrabold uppercase tracking-tight">Account</h1>
             <p className="label-mono mt-1 text-ink-2">
-              Show your ticket · sign in to board
+              Sign in or create an account to start training
             </p>
           </div>
           <div className="p-5">

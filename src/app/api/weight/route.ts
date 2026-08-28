@@ -11,8 +11,8 @@ export async function POST(request: Request) {
     return jsonError("Weight must be between 25 and 400 kg.", 400);
   }
   const userId = await apiUserId(request);
-  if (!userId) return jsonError("No active ticket.", 401);
-  if (!(await hasProfile(userId))) return jsonError("No active ticket.", 401);
+  if (!userId) return jsonError("Unauthorized.", 401);
+  if (!(await hasProfile(userId))) return jsonError("No active profile.", 401);
   const entry = await addWeight(userId, kg);
   return Response.json(entry, { status: 201 });
 }

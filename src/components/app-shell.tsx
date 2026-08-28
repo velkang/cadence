@@ -8,10 +8,10 @@ import { IconBoard, IconLines, IconDining, IconTicket, IconIndex } from "./icons
 
 const STOPS = [
   { href: "/", label: "Today", icon: IconBoard },
-  { href: "/programs", label: "Lines", icon: IconLines },
-  { href: "/nutrition", label: "Dining", icon: IconDining },
-  { href: "/progress", label: "Tickets", icon: IconTicket },
-  { href: "/library", label: "Index", icon: IconIndex },
+  { href: "/programs", label: "Programs", icon: IconLines },
+  { href: "/nutrition", label: "Nutrition", icon: IconDining },
+  { href: "/progress", label: "Progress", icon: IconTicket },
+  { href: "/library", label: "Exercises", icon: IconIndex },
 ];
 
 function UserBadge() {

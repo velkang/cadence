@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return jsonError("Cross-origin request rejected.", 403);
   const userId = await apiUserId(request);
-  if (!userId) return jsonError("No active ticket.", 401);
+  if (!userId) return jsonError("Unauthorized.", 401);
 
   const body = await request.json().catch(() => null);
   const dayIndex = Number(body?.dayIndex);

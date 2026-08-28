@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/identity";
 import { getActiveDayLog, getState, getActiveProgram } from "@/lib/repo";
 import { resolveDay, DAYS_PER_BLOCK, type WorkoutDay } from "@/lib/programs";
 import { exerciseDescription } from "@/lib/descriptions";
+import { getWarmupForFocus } from "@/lib/warmups";
 import { getExercise } from "@bryllim/workout-guide";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 import { WorkoutPlayer, type PlayerExercise } from "@/components/workout-player";
@@ -26,11 +27,11 @@ function CompletedWorkout({
       <div className="flex items-baseline justify-between gap-4">
         <p className="label-mono text-ink-2">Day {day.day} · {day.focus}</p>
         <Link href="/progress" className="label-mono text-ink underline decoration-hairline-strong underline-offset-4">
-          Back to tickets
+          Back to Progress
         </Link>
       </div>
       <section className="border border-hairline bg-board px-4 py-4 text-paper">
-        <p className="label-mono text-amber">Service record · {log.status}</p>
+        <p className="label-mono text-amber">Workout Summary · {log.status === "completed" ? "All sets completed" : "Partial session"}</p>
         <p className="tnum mt-1 font-mono text-sm text-paper/70">
           {new Date(log.completedAt).toLocaleString("en-GB", {
             day: "2-digit",
@@ -51,7 +52,7 @@ function CompletedWorkout({
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{exercise.name}</p>
                 <p className="tnum label-mono mt-0.5 text-ink-2">
-                  {result?.setsDone ?? 0} of {result?.setsPlanned ?? exercise.sets} sets landed
+                  {result?.setsDone ?? 0} of {result?.setsPlanned ?? exercise.sets} sets completed
                 </p>
                 <p className="mt-1 text-xs leading-snug text-ink-2">
                   {desc}
@@ -95,19 +96,19 @@ export default async function WorkoutPage({
         {day.kind === "rest" ? (
           <div className="space-y-5">
             <div className="flex items-baseline justify-between">
-              <p className="label-mono text-ink-2">Day {day.day} · maintenance</p>
+              <p className="label-mono text-ink-2">Day {day.day} · Rest & Recovery</p>
               <Link href="/" className="label-mono text-ink underline decoration-hairline-strong underline-offset-4">
-                Back to the board
+                Back to Dashboard
               </Link>
             </div>
             <section className="border border-hairline bg-board px-4 py-5 text-paper">
               <h1 className="condensed text-3xl font-bold tracking-wide uppercase">
-                No scheduled service
+                Rest & Recovery Day
               </h1>
               <p className="mt-2 max-w-prose text-[13px] leading-snug text-paper/75">{day.note}</p>
             </section>
-            <section aria-label="Recovery stops" className="band pt-4">
-              <h2 className="label-mono text-ink-2">Recovery stops · optional holds</h2>
+            <section aria-label="Recommended stretches" className="band pt-4">
+              <h2 className="label-mono text-ink-2">Recommended Stretches · Optional Mobility</h2>
               <ul className="mt-3 border-t border-hairline">
                 {day.stretchSlugs.map((slug) => {
                   const ex = getExercise(slug);
@@ -131,18 +132,18 @@ export default async function WorkoutPage({
             </section>
             {day.day < program.days.length ? (
               <p className="label-mono text-center text-ink-2">
-                Next departure: day {day.day + 1} ·{" "}
+                Next workout: Day {day.day + 1} ·{" "}
                 {program.days[day.day].kind === "workout"
                   ? program.days[day.day].focus
-                  : "maintenance"}
+                  : "Rest & Recovery"}
                 <IconArrowRight size={11} className="ml-1 inline align-middle" />
               </p>
             ) : (
-              <p className="label-mono text-center text-ink-2">Final maintenance window · end of line</p>
+              <p className="label-mono text-center text-ink-2">Final rest day of block · Complete!</p>
             )}
             {log ? (
               <p className="label-mono border-t border-hairline pt-5 text-center text-ink-2">
-                Maintenance observed · {new Date(log.completedAt).toLocaleDateString("en-GB")}
+                Rest day logged · {new Date(log.completedAt).toLocaleDateString("en-GB")}
               </p>
             ) : (
               <div className="border-t border-hairline pt-5 text-center">
@@ -157,6 +158,7 @@ export default async function WorkoutPage({
             dayIndex={day.day - 1}
             dayNumber={day.day}
             focus={day.focus}
+            warmups={getWarmupForFocus(day.mealFocus)}
             exercises={day.exercises.map((e) => {
               const ex = getExercise(e.slug);
               return {

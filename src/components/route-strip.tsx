@@ -26,7 +26,7 @@ export function RouteStrip({ stops }: { stops: Stop[] }) {
       ref={ref}
       className="overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       role="list"
-      aria-label="Block route"
+      aria-label="28-day training block progress"
     >
       <div className="flex min-w-max items-end px-[40vw] pb-1 md:px-[calc(50%-340px)]">
         {stops.map((s) => (
@@ -35,7 +35,7 @@ export function RouteStrip({ stops }: { stops: Stop[] }) {
             role="listitem"
             data-today={s.state === "today"}
             className="flex w-7 flex-col items-center"
-            aria-label={`Day ${s.day}: ${s.kind === "rest" ? "maintenance" : "service"}, ${s.state}`}
+            aria-label={`Day ${s.day}: ${s.kind === "rest" ? "rest day" : "workout"}, ${s.state}`}
           >
             <div className="relative flex h-9 w-full items-end justify-center">
               <div className="absolute top-0 right-1/2 left-1/2 h-full border-l border-hairline" />
@@ -58,7 +58,7 @@ export function RouteStrip({ stops }: { stops: Stop[] }) {
                 s.state === "today" ? "font-semibold text-signal" : "text-ink-2"
               }`}
             >
-              {s.kind === "rest" ? "M" : s.day}
+              {s.kind === "rest" ? "R" : s.day}
             </span>
           </div>
         ))}

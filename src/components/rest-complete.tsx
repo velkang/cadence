@@ -19,7 +19,7 @@ export function RestComplete({ dayIndex }: { dayIndex: number }) {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        setError(data?.error ?? "Could not record the maintenance window.");
+        setError(data?.error ?? "Could not record rest day.");
         return;
       }
       router.push("/");
@@ -35,7 +35,7 @@ export function RestComplete({ dayIndex }: { dayIndex: number }) {
         className="press-amber inline-flex items-center gap-2 border border-amber bg-amber px-5 py-3.5 font-mono text-sm font-bold tracking-[0.12em] text-board uppercase disabled:opacity-60"
       >
         <IconCheck size={15} />
-        {pending ? "Recording…" : "Mark maintenance observed"}
+        {pending ? "Recording…" : "Mark Rest Day Complete"}
       </button>
       {error && (
         <p role="alert" className="font-mono text-xs text-signal">

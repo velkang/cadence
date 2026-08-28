@@ -20,7 +20,7 @@ export function EnrollButton({
   if (current) {
     return (
       <span className="label-mono inline-flex items-center border border-hairline-strong px-3 py-2 text-ink-2">
-        Current line
+        Current Program
       </span>
     );
   }
@@ -31,7 +31,7 @@ export function EnrollButton({
         href="/"
         className="label-mono inline-flex items-center border border-ink bg-signal px-3 py-2 text-paper"
       >
-        Issue ticket at the office
+        Choose on home page
       </Link>
     );
   }
@@ -39,7 +39,7 @@ export function EnrollButton({
   function enroll() {
     if (
       !window.confirm(
-        "Switch lines? The current block closes and the next block of this line starts. History stays on file.",
+        "Switch programs? Your current block will close and Block 1 of this program will begin. Your history stays saved.",
       )
     )
       return;
@@ -52,7 +52,7 @@ export function EnrollButton({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        setError(data?.error ?? "Could not switch lines.");
+        setError(data?.error ?? "Could not switch programs.");
         return;
       }
       router.refresh();
@@ -67,7 +67,7 @@ export function EnrollButton({
         disabled={pending}
         className="press label-mono inline-flex items-center border border-ink bg-signal px-3 py-2 text-paper disabled:opacity-60"
       >
-        {pending ? "Switching…" : "Switch to this line"}
+        {pending ? "Switching…" : "Switch to this program"}
       </button>
       {error && (
         <p role="alert" className="max-w-[220px] font-mono text-xs leading-snug text-signal">

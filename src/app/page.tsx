@@ -49,7 +49,7 @@ function BodyRecordBand({ state }: { state: ServiceState }) {
   return (
     <section aria-label="Body record" className="band mt-6 pt-4">
       <div className="flex items-baseline justify-between">
-        <h2 className="label-mono text-ink-2">Ticket punch · body record</h2>
+        <h2 className="label-mono text-ink-2">Weight Tracking · Body Record</h2>
         <Link
           href="/progress"
           className="label-mono inline-flex items-center gap-1 text-ink underline decoration-hairline-strong underline-offset-4"
@@ -88,10 +88,10 @@ export default async function DashboardPage() {
           <div className="border border-hairline bg-card">
             <div className="border-b border-hairline px-5 py-4">
               <h1 className="expanded text-2xl font-extrabold uppercase tracking-tight">
-                Ticket office
+                Choose Your Program
               </h1>
               <p className="label-mono mt-1 text-ink-2">
-                One ticket · one line · 28-day blocks that keep rolling
+                Structured 28-day training blocks · Automated wave progression
               </p>
             </div>
             <div className="p-5">
@@ -128,23 +128,23 @@ export default async function DashboardPage() {
           </h1>
           <section className="mt-6 border border-hairline bg-board px-5 py-5 text-paper">
             <p className="label-mono text-amber">
-              Service record · {state.completedCount} of {state.block?.totalDays ?? 28}
+              Block Summary · {state.completedCount} of {state.block?.totalDays ?? 28} days completed
             </p>
             <div className="tnum mt-3 grid grid-cols-2 gap-x-6 gap-y-2 font-mono text-sm">
-              <span className="text-paper/60">First departure</span>
+              <span className="text-paper/60">Started on</span>
               <span className="text-right">{fmt(started)}</span>
-              <span className="text-paper/60">Final stop</span>
+              <span className="text-paper/60">Completed on</span>
               <span className="text-right">{fmt(ended)}</span>
-              <span className="text-paper/60">Days served</span>
+              <span className="text-paper/60">Days completed</span>
               <span className="text-right">{state.completedCount}</span>
             </div>
           </section>
           <section className="mt-8 space-y-3">
-            <CycleButton label="Run the next block" />
+            <CycleButton label="Start the next block" />
             <p className="label-mono text-ink-2">
-              Or change lines at{" "}
+              Or switch programs at{" "}
               <Link href="/programs" className="underline decoration-hairline-strong underline-offset-4">
-                the lines board
+                Programs
               </Link>{" "}
               — history stays on file.
             </p>
@@ -163,9 +163,9 @@ export default async function DashboardPage() {
         <StationHeader />
         <main className="mx-auto max-w-2xl px-5 py-16">
           <p className="font-mono text-sm text-signal">
-            Your enrolled line no longer exists. Visit the{" "}
+            Your enrolled program no longer exists. Visit{" "}
             <Link href="/programs" className="underline">
-              ticket office
+              Programs
             </Link>
             .
           </p>
@@ -181,9 +181,9 @@ export default async function DashboardPage() {
         <StationHeader />
         <main className="mx-auto max-w-2xl px-5 py-16">
           <p className="font-mono text-sm text-signal">
-            No departure found for the active cycle — restart it from{" "}
+            No active workout found — restart your cycle from{" "}
             <Link href="/programs" className="underline">
-              the lines board
+              Programs
             </Link>
             .
           </p>
@@ -211,7 +211,7 @@ export default async function DashboardPage() {
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-32">
         {state.block && state.block.index > 1 && state.completedCount === 0 && (
           <section
-            aria-label={`Block ${state.block.index} boarding pass`}
+            aria-label={`Block ${state.block.index} started`}
             className="mb-6 flex items-stretch border border-hairline-strong bg-card"
           >
             <div className="relative flex w-20 shrink-0 flex-col items-center justify-center border-r border-dashed border-hairline-strong py-3.5">
@@ -225,10 +225,10 @@ export default async function DashboardPage() {
             <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
               <div className="min-w-0">
                 <p className="condensed text-base font-bold tracking-wide uppercase">
-                  Boards now
+                  Block Started
                 </p>
                 <p className="label-mono mt-0.5 text-ink-2">
-                  fresh cast · same line · history stays on file
+                  fresh wave · same program · history stays on file
                 </p>
               </div>
               <Link
@@ -240,7 +240,7 @@ export default async function DashboardPage() {
             </div>
           </section>
         )}
-        <section aria-label="Board header" className="pb-5">
+        <section aria-label="Training Block Header" className="pb-5">
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="label-mono text-ink-2">
@@ -253,7 +253,7 @@ export default async function DashboardPage() {
               />
             </div>
             <div className="pb-2 text-right">
-              <p className="label-mono text-ink-2">block ends</p>
+              <p className="label-mono text-ink-2">block target</p>
               <p className="tnum font-mono text-sm font-semibold">
                 DAY {state.block?.totalDays ?? 28}
               </p>
@@ -264,15 +264,15 @@ export default async function DashboardPage() {
           </div>
         </section>
 
-        <section aria-label="Today's departure" className="border border-hairline bg-board text-paper">
+        <section aria-label="Today's workout" className="border border-hairline bg-board text-paper">
           <div className="flex items-center justify-between border-b border-board-line px-4 py-2.5">
-            <h2 className="label-mono text-amber">Departures · today</h2>
+            <h2 className="label-mono text-amber">Today&apos;s Plan</h2>
             <span className="label-mono text-paper/60">
               {day.kind === "rest"
-                ? "MAINTENANCE"
+                ? "REST DAY"
                 : day.week === 4
-                  ? "EASED WEEK"
-                  : "ON TIME"}
+                  ? "DELOAD WEEK"
+                  : "SCHEDULED"}
             </span>
           </div>
           {day.kind === "workout" ? (
@@ -282,14 +282,14 @@ export default async function DashboardPage() {
                   {day.focus}
                 </p>
                 <p className="tnum label-mono mt-1 text-paper/70">
-                  {day.exercises.length} exercises · {today.duration} · sets ramp with the day
+                  {day.exercises.length} exercises · {today.duration} · progressive wave
                 </p>
               </div>
               <Link
                 href={`/workout/${today.dayIndex}`}
                 className="press-amber shrink-0 border border-amber bg-amber px-5 py-3 font-mono text-sm font-bold tracking-[0.12em] text-board uppercase"
               >
-                Start
+                Start Workout
               </Link>
             </div>
           ) : (
@@ -299,39 +299,39 @@ export default async function DashboardPage() {
               </span>
               <div>
                 <p className="condensed text-2xl font-bold tracking-wide uppercase">
-                  No scheduled service
+                  Rest & Recovery Day
                 </p>
                 <p className="mt-1 max-w-prose text-[13px] leading-snug text-paper/75">{day.note}</p>
                 <Link
                   href={`/workout/${today.dayIndex}`}
                   className="label-mono mt-3 inline-flex items-center gap-1.5 text-amber underline decoration-amber/40 underline-offset-4"
                 >
-                  Open recovery stops <IconArrowRight size={13} />
+                  View recovery stretches <IconArrowRight size={13} />
                 </Link>
               </div>
             </div>
           )}
         </section>
 
-        <section aria-label="Route line" className="band mt-6 pt-4">
+        <section aria-label="Block overview" className="band mt-6 pt-4">
           <div className="flex items-baseline justify-between">
-            <h2 className="label-mono text-ink-2">Route · full line</h2>
+            <h2 className="label-mono text-ink-2">28-Day Plan · Block Progress</h2>
             <p className="label-mono text-ink-2">
-              <span className="font-semibold text-signal">●</span> you are here ·{" "}
-              <span className="text-ink-2">M</span> maintenance
+              <span className="font-semibold text-signal">●</span> Today ·{" "}
+              <span className="text-ink-2">R</span> Rest Day
             </p>
           </div>
           <RouteStrip stops={stops} />
         </section>
 
-        <section aria-label="Dining car" className="band mt-6 pt-4">
+        <section aria-label="Nutrition plan" className="band mt-6 pt-4">
           <div className="flex items-baseline justify-between">
-            <h2 className="label-mono text-ink-2">Dining car · today&apos;s service</h2>
+            <h2 className="label-mono text-ink-2">Nutrition · Today&apos;s Fuel</h2>
             <Link
               href="/nutrition"
               className="label-mono inline-flex items-center gap-1 text-ink underline decoration-hairline-strong underline-offset-4"
             >
-              Full menu <IconArrowRight size={13} />
+              Full plan <IconArrowRight size={13} />
             </Link>
           </div>
           <ul className="mt-3 border-t border-hairline">

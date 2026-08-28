@@ -6,7 +6,7 @@ import { EnrollButton } from "@/components/enroll-button";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Lines" };
+export const metadata = { title: "Programs" };
 
 export default async function ProgramsPage() {
   const user = await requireUser();
@@ -19,9 +19,9 @@ export default async function ProgramsPage() {
       <DesktopNav />
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-32">
         <header className="pb-5">
-          <h1 className="expanded text-3xl font-extrabold uppercase tracking-tight">Lines</h1>
+          <h1 className="expanded text-3xl font-extrabold uppercase tracking-tight">Programs</h1>
           <p className="label-mono mt-1 text-ink-2">
-            {programs.length} routes · 28-day blocks · blocks chain automatically
+            {programs.length} programs · 28-day structured blocks · progressive waves
           </p>
         </header>
         <div className="border border-hairline bg-card">
@@ -35,7 +35,7 @@ export default async function ProgramsPage() {
               <div className="min-w-0">
                 <p className="label-mono text-ink-2">
                   {p.line}
-                  {p.bodyweightOnly && <span className="ml-2 text-signal">runs anywhere</span>}
+                  {p.bodyweightOnly && <span className="ml-2 text-signal">No equipment required</span>}
                 </p>
                 <h2 className="expanded text-xl font-extrabold uppercase tracking-tight">
                   {p.name}
@@ -44,7 +44,7 @@ export default async function ProgramsPage() {
                   {p.description}
                 </p>
                 <p className="tnum label-mono mt-2 text-ink-2">
-                  {p.trainDays} trains · {p.restDays} maintenance · {p.weeks} weeks per block
+                  {p.trainDays} workouts · {p.restDays} rest days · {p.weeks} weeks per block
                 </p>
               </div>
               <div className="shrink-0">

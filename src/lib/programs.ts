@@ -135,10 +135,10 @@ function prescribe(
 }
 
 const REST_NOTES = [
-  "Published maintenance window. Recovery is part of the schedule — walk, stretch, sleep.",
-  "No service today. Muscle is built between sessions, not during them.",
-  "Scheduled maintenance. Eat per the recovery menu and let the line cool down.",
-  "Track stands permitted. Light movement only; the next departure is loaded.",
+  "Recovery is part of the schedule — walk, stretch, sleep.",
+  "Rest day. Muscle is built between sessions during recovery.",
+  "Scheduled rest day. Hydrate, eat well, and let your muscles recover.",
+  "Active recovery. Light walking and mobility; get ready for your next workout.",
 ];
 
 let patternIndexCache: Map<Pattern, Exercise[]> | null = null;
@@ -288,9 +288,9 @@ const SPECS: ProgramSpec[] = [
     slug: "core-line",
     name: "Core Line",
     line: "Abs",
-    tagline: "Sixteen scheduled departures, twelve maintenance windows.",
+    tagline: "16 focused workouts, 12 rest days across 4 weeks.",
     description:
-      "A midsection-focused line. The core carries every session; glutes join as supporting stops. Four exact weeks, the last one eased back.",
+      "A midsection-focused program. The core carries every session with glutes and lower back as supporting work. 4 progressive weeks with a built-in deload.",
     minTier: "none",
     pattern: ["W", "W", "R", "W", "R", "R", "W"],
     rotation: [
@@ -321,9 +321,9 @@ const SPECS: ProgramSpec[] = [
     slug: "lower-line",
     name: "Lower Line",
     line: "Legs",
-    tagline: "The heavy haul. Quads, glutes, hamstrings, calves.",
+    tagline: "Heavy compound strength for quads, glutes, hamstrings, and calves.",
     description:
-      "A leg-first line built around one main lift per session — squat or hinge lead, everything else supports. Loads heaviest, rests deliberately.",
+      "A leg-focused program built around compound squat and hinge patterns. High intensity with dedicated recovery days.",
     minTier: "home",
     pattern: ["W", "R", "W", "R", "W", "R", "R"],
     rotation: [
@@ -367,9 +367,9 @@ const SPECS: ProgramSpec[] = [
     slug: "press-line",
     name: "Press Line",
     line: "Chest",
-    tagline: "Chest, shoulders, triceps — the pushing service.",
+    tagline: "Chest, shoulders, and triceps — upper body push progression.",
     description:
-      "An upper-body push line. Horizontal and vertical pressing alternate as the main event; triceps and shoulders ride along as working blocks.",
+      "An upper-body push program. Horizontal and vertical pressing alternate as main compound lifts, with triceps and shoulders targeted directly.",
     minTier: "none",
     pattern: ["W", "R", "W", "R", "W", "R", "W"],
     rotation: [
@@ -410,9 +410,9 @@ const SPECS: ProgramSpec[] = [
     slug: "the-network",
     name: "The Network",
     line: "Full body",
-    tagline: "Every line, one map. The whole system, on repeat.",
+    tagline: "Balanced full-body split targeting all major movement patterns.",
     description:
-      "The full-network pass. Squat, hinge, push, pull, and core rotate so nothing is missed and nothing is over-served.",
+      "A complete full-body program. Squat, hinge, push, pull, and core rotate evenly for balanced strength and muscle growth.",
     minTier: "home",
     pattern: ["W", "W", "R", "W", "R", "W", "R"],
     rotation: [
@@ -459,9 +459,9 @@ const SPECS: ProgramSpec[] = [
     slug: "branch-line",
     name: "Branch Line",
     line: "Bodyweight",
-    tagline: "No platform required. The quiet loop that runs anywhere.",
+    tagline: "Zero equipment required. Bodyweight strength and conditioning anywhere.",
     description:
-      "A floor-and-bodyweight line engineered for zero equipment. Push, legs, and posture stops rotate through deep bodyweight pools — travel-proof by design.",
+      "A calisthenics and bodyweight program engineered for zero equipment. Push, lower body, and core rotate through progressive bodyweight movements.",
     minTier: "none",
     bodyweightOnly: true,
     pattern: ["W", "R", "W", "R", "W", "R", "R"],

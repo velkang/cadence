@@ -387,7 +387,7 @@ export async function completeDay(
     });
     const any = finalResults.some((r) => r.setsDone > 0);
     if (!any) {
-      return { error: "No sets logged — land at least one set to close the service.", status: 422 };
+      return { error: "No sets logged — complete at least one set to finish the workout.", status: 422 };
     }
     const all = finalResults.every((r) => r.setsDone >= r.setsPlanned);
     dayStatus = all ? "completed" : "partial";

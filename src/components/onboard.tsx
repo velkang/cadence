@@ -12,12 +12,12 @@ const TIERS: { value: EquipmentTier; name: string; note: string }[] = [
   {
     value: "none",
     name: "No equipment",
-    note: "Floor and bodyweight only — the Branch Line runs anywhere.",
+    note: "Bodyweight only — workout anywhere without equipment.",
   },
   {
     value: "home",
-    name: "Home basics",
-    note: "Dumbbells, bands, pull-up bar, bench, odds and ends.",
+    name: "Home gym / Dumbbells",
+    note: "Dumbbells, bands, pull-up bar, bench, and basic equipment.",
   },
 ];
 
@@ -41,7 +41,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
   function issue() {
     setError(null);
     if (!slug) {
-      setError("Choose a line first.");
+      setError("Choose a program first.");
       return;
     }
     if (!Number.isFinite(heightCm) || heightCm < 100 || heightCm > 250) {
@@ -66,7 +66,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        setError(data?.error ?? "Could not issue the ticket.");
+        setError(data?.error ?? "Could not save profile.");
         return;
       }
       router.refresh();
@@ -76,7 +76,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
   return (
     <div className="space-y-8">
       <fieldset>
-        <legend className="label-mono mb-3 text-ink-2">What do you have?</legend>
+        <legend className="label-mono mb-3 text-ink-2">Equipment access</legend>
         <div className="grid gap-px border border-hairline bg-hairline sm:grid-cols-2">
           {TIERS.map((t) => {
             const active = tier === t.value;
@@ -107,7 +107,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
       </fieldset>
 
       <fieldset>
-        <legend className="label-mono mb-3 text-ink-2">Choose your line</legend>
+        <legend className="label-mono mb-3 text-ink-2">Choose your program</legend>
         <div className="grid gap-px border border-hairline bg-hairline sm:grid-cols-2">
           {programs
             .filter((p) => tier === "home" || p.minTier === "none")
@@ -128,7 +128,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
                   {active && <IconCheck size={16} />}
                 </span>
                 <span className={`label-mono ${active ? "text-paper/70" : "text-ink-2"}`}>
-                  {p.line} · {p.trainDays} trains · {p.restDays} rest
+                  {p.line} · {p.trainDays} workouts · {p.restDays} rest
                 </span>
                 <span className={`mt-1 text-[13px] leading-snug ${active ? "text-paper/85" : "text-ink-2"}`}>
                   {p.tagline}
@@ -140,7 +140,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
       </fieldset>
 
       <fieldset>
-        <legend className="label-mono mb-3 text-ink-2">Height record</legend>
+        <legend className="label-mono mb-3 text-ink-2">Your height</legend>
         <div className="flex items-stretch">
           <div className="flex border border-hairline-strong">
             {(["cm", "ft"] as const).map((u) => (
@@ -190,7 +190,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
       </fieldset>
 
       <fieldset>
-        <legend className="label-mono mb-3 text-ink-2">First weight entry — optional</legend>
+        <legend className="label-mono mb-3 text-ink-2">Starting weight (optional)</legend>
         <div className="flex items-stretch">
           <input
             inputMode="decimal"
@@ -218,7 +218,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
         disabled={pending}
         className="press w-full border border-ink bg-signal px-5 py-4 text-center font-mono text-sm font-semibold tracking-[0.09em] text-paper uppercase disabled:opacity-60"
       >
-        {pending ? "Issuing…" : "Issue ticket — start block 1"}
+        {pending ? "Saving…" : "Start Program — Block 1"}
       </button>
     </div>
   );

@@ -24,7 +24,7 @@ export function AuthForm() {
           name: name.trim() || email.trim().split("@")[0],
         });
         if (res.error) {
-          setError(res.error.message ?? "Could not issue the ticket.");
+          setError(res.error.message ?? "Could not create account.");
           return;
         }
       } else {
@@ -33,7 +33,7 @@ export function AuthForm() {
           password,
         });
         if (res.error) {
-          setError(res.error.message ?? "Could not open the gate.");
+          setError(res.error.message ?? "Could not sign in.");
           return;
         }
       }
@@ -46,7 +46,7 @@ export function AuthForm() {
     <form onSubmit={submit} className="space-y-6" noValidate>
       <fieldset>
         <legend className="label-mono mb-3 text-ink-2">
-          {mode === "signin" ? "Return passenger" : "New ticket"}
+          {mode === "signin" ? "Returning Member" : "New Account"}
         </legend>
         <div className="flex border border-hairline-strong">
           {(["signin", "signup"] as const).map((m) => (
@@ -132,12 +132,12 @@ export function AuthForm() {
         {pending
           ? "Checking…"
           : mode === "signin"
-            ? "Open the gate"
-            : "Issue my ticket"}
+            ? "Sign In"
+            : "Create Account"}
       </button>
 
       <p className="label-mono text-center leading-relaxed text-ink-2">
-        One account · one journey · blocks stay on file
+        One account · structured 28-day blocks · progress saved
       </p>
     </form>
   );

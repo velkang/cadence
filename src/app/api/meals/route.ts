@@ -7,11 +7,11 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const state = await getState(await apiUserId(request));
   if (!state.profile || !state.today) {
-    return Response.json({ error: "No active ticket." }, { status: 404 });
+    return Response.json({ error: "No active program." }, { status: 404 });
   }
   const meals = mealsForToday(state.profile.programSlug, state.today.dayIndex);
   if (!meals) {
-    return Response.json({ error: "No active ticket." }, { status: 404 });
+    return Response.json({ error: "No active program." }, { status: 404 });
   }
   return Response.json({
     focus: meals.focus,

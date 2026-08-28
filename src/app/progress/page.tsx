@@ -6,7 +6,7 @@ import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Tickets" };
+export const metadata = { title: "Progress" };
 
 export default async function ProgressPage() {
   const user = await requireUser();
@@ -23,30 +23,30 @@ export default async function ProgressPage() {
       <DesktopNav />
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-32">
         <header className="pb-5">
-          <h1 className="expanded text-3xl font-extrabold uppercase tracking-tight">Tickets</h1>
-          <p className="label-mono mt-1 text-ink-2">Body record · completed services</p>
+          <h1 className="expanded text-3xl font-extrabold uppercase tracking-tight">Progress</h1>
+          <p className="label-mono mt-1 text-ink-2">Body weight trend & workout history</p>
         </header>
 
         {!state.profile ? (
           <p className="font-mono text-sm text-signal">
-            No ticket on file —{" "}
+            No active program —{" "}
             <Link href="/" className="underline">
-              the ticket office
-            </Link>{" "}
-            is on the board.
+              get started on the home page
+            </Link>
+            .
           </p>
         ) : (
           <div className="space-y-6">
             <section aria-label="Weight trend" className="border border-hairline bg-card p-5">
               <div className="flex items-baseline justify-between">
-                <h2 className="label-mono text-ink-2">Body record</h2>
+                <h2 className="label-mono text-ink-2">Body Weight</h2>
                 {delta != null && (
                   <p className="tnum font-mono text-sm">
                     <span className={delta <= 0 ? "text-ink-2" : "text-ink"}>
                       {delta > 0 ? "+" : ""}
                       {delta.toFixed(1)} kg
                     </span>
-                    <span className="ml-1 text-ink-2">since first punch</span>
+                    <span className="ml-1 text-ink-2">since start</span>
                   </p>
                 )}
               </div>
@@ -97,18 +97,18 @@ export default async function ProgressPage() {
                 </svg>
               ) : (
                 <p className="label-mono mt-3 text-ink-2">
-                  One punch so far — the trend draws itself at two
+                  One weigh-in recorded — line trend appears after two entries
                 </p>
               )}
               <p className="label-mono mt-3 text-ink-2">
                 {weights.length} {weights.length === 1 ? "entry" : "entries"} · height{" "}
-                {Math.round(state.profile.heightCm)} cm · recorded at the board
+                {Math.round(state.profile.heightCm)} cm
               </p>
             </section>
 
             {progress.cycles.length > 0 && (
-              <section aria-label="Blocks on file">
-                <h2 className="label-mono text-ink-2">Blocks on file</h2>
+              <section aria-label="Completed training blocks">
+                <h2 className="label-mono text-ink-2">Completed Training Blocks</h2>
                 <ul className="mt-3 border-t border-hairline">
                   {[...progress.cycles].reverse().map((c) => {
                     const program = getProgram(c.programSlug);
@@ -120,11 +120,11 @@ export default async function ProgressPage() {
                         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
                           {program?.name ?? c.programSlug}
                           {c.cycleId === "legacy" && (
-                            <span className="label-mono ml-2 text-ink-2">legacy</span>
+                            <span className="label-mono ml-2 text-ink-2">previous</span>
                           )}
                         </span>
                         <span className="tnum label-mono shrink-0 text-ink-2">
-                          B{c.blockIndex} · {c.completedDays} days ·{" "}
+                          Block {c.blockIndex} · {c.completedDays} days ·{" "}
                           {new Date(c.startedAt).toLocaleDateString("en-GB", {
                             day: "2-digit",
                             month: "short",
@@ -141,11 +141,11 @@ export default async function ProgressPage() {
               </section>
             )}
 
-            <section aria-label="Completed services">
-              <h2 className="label-mono text-ink-2">Completed services · current block</h2>
+            <section aria-label="Completed workouts">
+              <h2 className="label-mono text-ink-2">Workout History · Current Block</h2>
               {state.completedDayIndexes.length === 0 ? (
                 <p className="label-mono mt-3 text-ink-2">
-                  None yet — the first departure is on the board
+                  No sessions logged yet — today&apos;s workout is ready on the home screen
                 </p>
               ) : (
                 <ul className="mt-3 border-t border-hairline">
@@ -158,10 +158,10 @@ export default async function ProgressPage() {
                         className="flex items-baseline justify-between gap-3 border-b border-hairline py-2.5"
                       >
                         <span className="tnum w-16 font-mono text-sm font-semibold">
-                          D{idx + 1}
+                          Day {idx + 1}
                         </span>
                         <span className="min-w-0 flex-1 text-[13px]">
-                          {day?.kind === "workout" ? day.focus : "Maintenance"}
+                          {day?.kind === "workout" ? day.focus : "Rest & Recovery"}
                         </span>
                         <span className="label-mono text-ink-2">
                           <Link
