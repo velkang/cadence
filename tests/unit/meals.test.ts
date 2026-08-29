@@ -56,8 +56,8 @@ describe("menu shape", () => {
   });
 
   it("derives kcal from macros", () => {
-    const oats = MEALS.find((m) => m.id === "b-oats")!;
-    expect(mealKcal(oats)).toBe(oats.protein * 4 + oats.carbs * 4 + oats.fat * 9);
+    const sample = MEALS[0];
+    expect(mealKcal(sample)).toBe(sample.protein * 4 + sample.carbs * 4 + sample.fat * 9);
   });
 });
 
