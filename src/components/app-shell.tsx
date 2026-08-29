@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { authClient } from "@/lib/auth-client";
+import { PwaInstallButton } from "./pwa-registrar";
 import { IconBoard, IconLines, IconDining, IconTicket, IconIndex } from "./icons";
 
 const STOPS = [
@@ -64,7 +65,10 @@ export function StationHeader() {
         <Link href="/" className="expanded text-[19px] font-extrabold tracking-tight text-ink uppercase">
           Cadence
         </Link>
-        <UserBadge />
+        <div className="flex items-center gap-2 sm:gap-3">
+          <PwaInstallButton />
+          <UserBadge />
+        </div>
       </div>
     </header>
   );

@@ -7,6 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description:
       "Guided training blocks with illustrated exercises, built-in rest days, and meals that follow the day's session.",
     start_url: "/",
+    scope: "/",
     id: "/",
     display: "standalone",
     background_color: "#f2f3f0",

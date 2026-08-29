@@ -5,6 +5,8 @@ const PRECACHE_ASSETS = [
   OFFLINE_URL,
   "/manifest.webmanifest",
   "/favicon.ico",
+  "/apple-touch-icon.png",
+  "/apple-touch-icon-precomposed.png",
   "/icons/icon.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
