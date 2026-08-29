@@ -46,14 +46,14 @@ export default async function LibraryPage({
               defaultValue={query}
               placeholder="Search the index"
               aria-label="Search exercises"
-              className="min-w-0 flex-1 bg-card px-3 py-2.5 text-sm placeholder:text-ink-2"
+              className="min-w-0 flex-1 bg-card px-3 py-2.5 text-base md:text-sm placeholder:text-ink-2"
             />
           </div>
           <select
             name="muscle"
             defaultValue={muscle}
             aria-label="Filter by muscle"
-            className="label-mono border border-hairline-strong bg-card px-2 py-2.5 text-ink"
+            className="label-mono border border-hairline-strong bg-card px-2 py-2.5 text-base md:text-[11px] text-ink"
           >
             <option value="">All muscles</option>
             {MUSCLES.map((m) => (
@@ -66,7 +66,7 @@ export default async function LibraryPage({
             name="equipment"
             defaultValue={equipment}
             aria-label="Filter by equipment"
-            className="label-mono border border-hairline-strong bg-card px-2 py-2.5 text-ink"
+            className="label-mono border border-hairline-strong bg-card px-2 py-2.5 text-base md:text-[11px] text-ink"
           >
             <option value="">All equipment</option>
             {EQUIPMENT.map((eq) => (

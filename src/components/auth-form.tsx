@@ -80,7 +80,7 @@ export function AuthForm() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="optional"
-            className="mt-2 w-full border border-hairline-strong bg-card px-3 py-2.5 text-sm placeholder:text-ink-2"
+            className="mt-2 w-full border border-hairline-strong bg-card px-3 py-2.5 text-base md:text-sm placeholder:text-ink-2"
           />
         </fieldset>
       )}
@@ -97,7 +97,7 @@ export function AuthForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
-          className="tnum mt-2 w-full border border-hairline-strong bg-card px-3 py-2.5 text-sm placeholder:text-ink-2"
+          className="tnum mt-2 w-full border border-hairline-strong bg-card px-3 py-2.5 text-base md:text-sm placeholder:text-ink-2"
         />
       </fieldset>
 
@@ -114,7 +114,7 @@ export function AuthForm() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder={mode === "signup" ? "10+ characters" : ""}
-          className="mt-2 w-full border border-hairline-strong bg-card px-3 py-2.5 text-sm placeholder:text-ink-2"
+          className="mt-2 w-full border border-hairline-strong bg-card px-3 py-2.5 text-base md:text-sm placeholder:text-ink-2"
         />
       </fieldset>
 
