@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Spline_Sans_Mono } from "next/font/google";
+import { PwaRegistrar } from "@/components/pwa-registrar";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -20,12 +21,31 @@ export const metadata: Metadata = {
   },
   description:
     "Guided training blocks with illustrated exercises, built-in rest days, and meals that follow the day's session. Blocks chain, so the line never ends.",
+  applicationName: "Cadence",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Cadence",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: "#f2f3f0",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -34,7 +54,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${archivo.variable} ${splineMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col pt-[env(safe-area-inset-top)]">
+        <PwaRegistrar />
         {/*
           DIRECTION: The Timetable (concept-seed 552d0702, code-led build)
           THESIS: the program is a line of scheduled departures — today's session is the next
