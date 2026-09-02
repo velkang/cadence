@@ -1,15 +1,20 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { IconArrowRight } from "./icons";
 
 export type Stop = {
   day: number;
   kind: "workout" | "rest";
   state: "done" | "today" | "upcoming";
+  focus?: string;
+  note?: string;
 };
 
 export function RouteStrip({ stops }: { stops: Stop[] }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState<Stop | null>(null);
 
   useEffect(() => {
     const el = ref.current?.querySelector<HTMLElement>("[data-today='true']");
@@ -22,47 +27,129 @@ export function RouteStrip({ stops }: { stops: Stop[] }) {
   }, []);
 
   return (
-    <div
-      ref={ref}
-      className="overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      role="list"
-      aria-label="28-day training block progress"
-    >
-      <div className="flex min-w-max items-end px-[40vw] pb-1 md:px-[calc(50%-340px)]">
-        {stops.map((s) => (
-          <div
-            key={s.day}
-            role="listitem"
-            data-today={s.state === "today"}
-            className="flex w-7 flex-col items-center"
-            aria-label={`Day ${s.day}: ${s.kind === "rest" ? "rest day" : "workout"}, ${s.state}`}
-          >
-            <div className="relative flex h-9 w-full items-end justify-center">
-              <div className="absolute top-0 right-1/2 left-1/2 h-full border-l border-hairline" />
-              <span
-                className={`relative z-10 flex items-center justify-center rounded-full border ${
-                  s.state === "today"
-                    ? "h-4 w-4 border-signal bg-signal"
-                    : s.state === "done"
-                      ? s.kind === "rest"
-                        ? "h-2.5 w-2.5 border-ink-2 bg-ink-2"
-                        : "h-2.5 w-2.5 border-ink bg-ink"
-                      : s.kind === "rest"
-                        ? "h-2.5 w-2.5 border-ink-2 bg-paper"
-                        : "h-2.5 w-2.5 border-ink bg-paper"
-                }`}
-              />
+    <div className="space-y-3">
+      <div
+        ref={ref}
+        className="overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        role="list"
+        aria-label="28-day training block progress"
+      >
+        <div className="flex min-w-max items-end px-[40vw] pb-1 md:px-[calc(50%-340px)]">
+          {stops.map((s) => {
+            const isToday = s.state === "today";
+            const isSelected = selected?.day === s.day;
+
+            return (
+              <button
+                key={s.day}
+                type="button"
+                role="listitem"
+                data-today={isToday}
+                onClick={() => setSelected((prev) => (prev?.day === s.day ? null : s))}
+                className="group flex w-7 flex-col items-center focus:outline-none"
+                aria-label={`Day ${s.day}: ${s.kind === "rest" ? "rest day" : "workout"}, ${s.state}`}
+              >
+                <div className="relative flex h-10 w-full items-end justify-center">
+                  <div className="absolute top-0 right-1/2 left-1/2 h-full border-l border-hairline" />
+                  
+                  {isToday && (
+                    <span
+                      aria-hidden
+                      className="beacon-pulse absolute z-0 h-5 w-5 rounded-full bg-signal/25"
+                    />
+                  )}
+
+                  <span
+                    className={`relative z-10 flex items-center justify-center rounded-full border transition-transform group-hover:scale-125 ${
+                      isSelected
+                        ? "ring-2 ring-ink ring-offset-2 ring-offset-paper"
+                        : ""
+                    } ${
+                      isToday
+                        ? "h-4 w-4 border-signal bg-signal"
+                        : s.state === "done"
+                          ? s.kind === "rest"
+                            ? "h-2.5 w-2.5 border-ink-2 bg-ink-2"
+                            : "h-2.5 w-2.5 border-ink bg-ink"
+                          : s.kind === "rest"
+                            ? "h-2.5 w-2.5 border-ink-2 bg-paper"
+                            : "h-2.5 w-2.5 border-ink bg-paper"
+                    }`}
+                  />
+                </div>
+                <span
+                  className={`label-mono mt-0.5 text-[9px] leading-none transition-colors ${
+                    isToday
+                      ? "font-bold text-signal"
+                      : isSelected
+                        ? "font-bold text-ink"
+                        : "text-ink-2"
+                  }`}
+                >
+                  {s.kind === "rest" ? "R" : s.day}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Interactive Day Preview Drawer */}
+      {selected && (
+        <div className="border border-hairline bg-card p-3.5 transition-all">
+          <div className="flex items-baseline justify-between gap-3">
+            <div>
+              <span className="label-mono text-ink-2">
+                Day {selected.day} · {selected.kind === "rest" ? "Rest & Recovery" : "Workout"}
+              </span>
+              <p className="mt-0.5 text-sm font-bold uppercase tracking-tight text-ink">
+                {selected.focus ?? (selected.kind === "rest" ? "Mobility & Rest" : `Day ${selected.day}`)}
+              </p>
             </div>
             <span
-              className={`label-mono mt-0.5 text-[9px] leading-none ${
-                s.state === "today" ? "font-semibold text-signal" : "text-ink-2"
+              className={`label-mono px-2 py-0.5 text-[10px] uppercase ${
+                selected.state === "done"
+                  ? "bg-ink/10 text-ink"
+                  : selected.state === "today"
+                    ? "bg-signal text-paper"
+                    : "border border-hairline text-ink-2"
               }`}
             >
-              {s.kind === "rest" ? "R" : s.day}
+              {selected.state === "done"
+                ? "Completed"
+                : selected.state === "today"
+                  ? "Today"
+                  : "Upcoming"}
             </span>
           </div>
-        ))}
-      </div>
+
+          {selected.note && (
+            <p className="mt-1 text-xs text-ink-2">{selected.note}</p>
+          )}
+
+          <div className="mt-2.5 flex items-center justify-between border-t border-hairline pt-2">
+            {selected.state === "done" || selected.state === "today" ? (
+              <Link
+                href={`/workout/${selected.day - 1}`}
+                className="label-mono inline-flex items-center gap-1 text-xs text-ink underline decoration-hairline-strong underline-offset-4"
+              >
+                {selected.state === "today" ? "Go to session" : "View session log"} <IconArrowRight size={12} />
+              </Link>
+            ) : (
+              <span className="label-mono text-[11px] text-ink-2">
+                Unlocks when you reach Day {selected.day}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              className="label-mono text-[10px] text-ink-2 hover:text-ink"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

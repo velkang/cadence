@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { ExerciseFigure } from "./exercise-figure";
 import {
@@ -10,7 +10,11 @@ import {
   IconClock,
   IconActivity,
   IconFlame,
+  IconVolume,
+  IconVolumeMute,
+  IconPlus,
 } from "./icons";
+import { soundFx } from "@/lib/audio-cues";
 import type { WarmupItem } from "@/lib/warmups";
 
 export type PlayerExercise = {
@@ -22,6 +26,11 @@ export type PlayerExercise = {
   sets: number;
   reps?: number;
   seconds?: number;
+};
+
+export type SetLog = {
+  reps: number;
+  weightKg?: number;
 };
 
 function fmt(s: number): string {
@@ -55,8 +64,14 @@ export function WorkoutPlayer({
 
   const [exIdx, setExIdx] = useState(0);
   const [done, setDone] = useState<Record<string, number>>({});
+  const [setDetails, setSetDetails] = useState<Record<string, SetLog[]>>({});
   const [rest, setRest] = useState<number | null>(null);
+  const [activeFrame, setActiveFrame] = useState<1 | 2 | 3 | undefined>(undefined);
   const [cycling, setCycling] = useState(true);
+  const [soundOn, setSoundOn] = useState(true);
+  const [showLogSheet, setShowLogSheet] = useState(false);
+  const [currentKg, setCurrentKg] = useState<string>("");
+  const [currentReps, setCurrentReps] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -65,14 +80,30 @@ export function WorkoutPlayer({
   const completed = done[ex?.slug] ?? 0;
   const restActive = rest != null;
 
-  // Warmup timer countdown
+  // Sound preference on mount
+  useEffect(() => {
+    setSoundOn(soundFx.isEnabled());
+  }, []);
+
+  function toggleSound() {
+    const next = soundFx.toggle();
+    setSoundOn(next);
+  }
+
+  // Warmup timer countdown with audio
   useEffect(() => {
     if (!warmupRunning || phase !== "warmup") return;
     const t = setInterval(() => {
       setWarmupTimer((prev) => {
         if (prev <= 1) {
           setWarmupRunning(false);
+          soundFx.chime();
+          soundFx.vibrate([100, 50, 100]);
           return 0;
+        }
+        if (prev <= 4 && prev > 1) {
+          soundFx.beep(520, 0.08);
+          soundFx.vibrate(40);
         }
         return prev - 1;
       });
@@ -80,49 +111,33 @@ export function WorkoutPlayer({
     return () => clearInterval(t);
   }, [warmupRunning, phase]);
 
-  // Reset warmup timer when changing warmup exercise
   function selectWarmup(idx: number) {
     setWarmupIdx(idx);
     setWarmupTimer(warmups[idx]?.seconds ?? 30);
     setWarmupRunning(false);
   }
 
-  // Rest timer countdown
+  // Rest timer countdown with audio & haptics
   useEffect(() => {
     if (!restActive) return;
     const t = setInterval(() => {
-      setRest((r) => (r == null || r <= 1 ? null : r - 1));
+      setRest((r) => {
+        if (r == null || r <= 1) {
+          soundFx.chime();
+          soundFx.vibrate([120, 60, 180]);
+          return null;
+        }
+        if (r <= 4 && r > 1) {
+          soundFx.beep(587, 0.08);
+          soundFx.vibrate(40);
+        }
+        return r - 1;
+      });
     }, 1000);
     return () => clearInterval(t);
   }, [restActive]);
 
-  function landSet() {
-    if (!ex) return;
-    if (completed >= ex.sets) {
-      if (exIdx < exercises.length - 1) {
-        setExIdx((i) => i + 1);
-        setRest(null);
-      } else {
-        finish();
-      }
-      return;
-    }
-    const next = completed + 1;
-    setDone((d) => ({ ...d, [ex.slug]: next }));
-    if (next < ex.sets) {
-      setRest(60);
-    } else {
-      setRest(null);
-    }
-  }
-
-  function resetSets() {
-    if (!ex) return;
-    setDone((d) => ({ ...d, [ex.slug]: 0 }));
-    setRest(null);
-  }
-
-  function finish() {
+  const finish = useCallback(() => {
     setError(null);
     start(async () => {
       const res = await fetch("/api/sessions", {
@@ -143,9 +158,79 @@ export function WorkoutPlayer({
       }
       router.push("/");
     });
+  }, [dayIndex, done, exercises, router]);
+
+  const landSet = useCallback(() => {
+    if (!ex) return;
+    if (completed >= ex.sets) {
+      if (exIdx < exercises.length - 1) {
+        setExIdx((i) => i + 1);
+        setRest(null);
+        setActiveFrame(undefined);
+        setCycling(true);
+      } else {
+        finish();
+      }
+      return;
+    }
+    const next = completed + 1;
+    setDone((d) => ({ ...d, [ex.slug]: next }));
+
+    // Record optional set log if entered
+    if (currentKg || currentReps) {
+      const kg = currentKg ? parseFloat(currentKg) : undefined;
+      const reps = currentReps ? parseInt(currentReps, 10) : ex.reps ?? 10;
+      setSetDetails((prev) => ({
+        ...prev,
+        [ex.slug]: [...(prev[ex.slug] ?? []), { reps, weightKg: kg }],
+      }));
+    }
+
+    soundFx.beep(660, 0.12);
+    soundFx.vibrate(60);
+
+    if (next < ex.sets) {
+      setRest(60);
+    } else {
+      setRest(null);
+    }
+  }, [completed, currentKg, currentReps, ex, exIdx, exercises.length, finish]);
+
+  function resetSets() {
+    if (!ex) return;
+    setDone((d) => ({ ...d, [ex.slug]: 0 }));
+    setSetDetails((d) => ({ ...d, [ex.slug]: [] }));
+    setRest(null);
   }
 
-  const allDone = exercises.every((e) => (done[e.slug] ?? 0) >= e.sets);
+  // Keyboard shortcut listener (Space = Set / Pause, Arrow keys = Navigation)
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (phase === "workout") {
+          landSet();
+        } else if (phase === "warmup") {
+          setWarmupRunning((r) => !r);
+        }
+      } else if (e.code === "ArrowRight") {
+        if (phase === "workout" && exIdx < exercises.length - 1) {
+          setExIdx((i) => i + 1);
+          setActiveFrame(undefined);
+          setCycling(true);
+        }
+      } else if (e.code === "ArrowLeft") {
+        if (phase === "workout" && exIdx > 0) {
+          setExIdx((i) => i - 1);
+          setActiveFrame(undefined);
+          setCycling(true);
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [exIdx, exercises.length, landSet, phase]);
 
   // ==================== PHASE 1: PRE-WORKOUT DYNAMIC MOBILITY ====================
   if (phase === "warmup" && currentWarmup) {
@@ -158,13 +243,23 @@ export function WorkoutPlayer({
               Day {dayNumber} · {focus}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setPhase("workout")}
-            className="label-mono text-ink underline decoration-hairline-strong underline-offset-4 hover:text-ink/70"
-          >
-            Skip to workout →
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleSound}
+              className="press flex h-7 w-7 items-center justify-center border border-hairline bg-card text-ink"
+              aria-label={soundOn ? "Mute audio cues" : "Unmute audio cues"}
+            >
+              {soundOn ? <IconVolume size={14} /> : <IconVolumeMute size={14} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPhase("workout")}
+              className="label-mono text-ink underline decoration-hairline-strong underline-offset-4 hover:text-ink/70"
+            >
+              Skip to workout →
+            </button>
+          </div>
         </div>
 
         <section
@@ -323,15 +418,25 @@ export function WorkoutPlayer({
             Exercise {exIdx + 1} of {exercises.length}
           </p>
         </div>
-        {warmups.length > 0 && (
+        <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => setPhase("warmup")}
-            className="label-mono text-ink underline decoration-hairline-strong underline-offset-4 hover:text-ink/70"
+            onClick={toggleSound}
+            className="press flex h-7 w-7 items-center justify-center border border-hairline bg-card text-ink"
+            aria-label={soundOn ? "Mute audio cues" : "Unmute audio cues"}
           >
-            Warmup routine
+            {soundOn ? <IconVolume size={14} /> : <IconVolumeMute size={14} />}
           </button>
-        )}
+          {warmups.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setPhase("warmup")}
+              className="label-mono text-ink underline decoration-hairline-strong underline-offset-4 hover:text-ink/70"
+            >
+              Warmup
+            </button>
+          )}
+        </div>
       </div>
 
       <section
@@ -340,33 +445,60 @@ export function WorkoutPlayer({
       >
         <div className="flex items-center justify-between border-b border-hairline px-4 py-2">
           <span className="label-mono text-ink-2">{ex?.equipment}</span>
-          <button
-            type="button"
-            onClick={() => setCycling((c) => !c)}
-            aria-pressed={cycling}
-            aria-label={cycling ? "Pause illustration" : "Play illustration"}
-            className="press flex items-center gap-1.5 border border-hairline px-2 py-1 text-ink-2 hover:text-ink"
-          >
-            {cycling ? <IconPause size={12} /> : <IconPlay size={12} />}
-            <span className="label-mono text-[10px]">
-              {cycling ? "Hold" : "Run"}
-            </span>
-          </button>
+          
+          {/* Frame Stepper / Scrubber Controls */}
+          <div className="flex items-center gap-1">
+            <span className="label-mono mr-1 text-[10px] text-ink-2">Frame:</span>
+            {([1, 2, 3] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => {
+                  setActiveFrame(f);
+                  setCycling(false);
+                }}
+                className={`press flex h-6 w-6 items-center justify-center font-mono text-[11px] border transition-colors ${
+                  activeFrame === f && !cycling
+                    ? "border-ink bg-ink text-paper"
+                    : "border-hairline bg-card text-ink-2 hover:border-hairline-strong"
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveFrame(undefined);
+                setCycling((c) => !c);
+              }}
+              aria-pressed={cycling}
+              aria-label={cycling ? "Pause cycling" : "Auto play frames"}
+              className="press ml-1 flex h-6 items-center gap-1 border border-hairline px-2 text-ink-2 hover:text-ink"
+            >
+              {cycling ? <IconPause size={10} /> : <IconPlay size={10} />}
+              <span className="label-mono text-[10px]">Auto</span>
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-4 p-4">
-          <ExerciseFigure
-            slug={ex?.slug ?? ""}
-            name={ex?.name ?? ""}
-            size={132}
-            cycling={cycling}
-          />
+
+        <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
+          <div className="flex justify-center">
+            <ExerciseFigure
+              slug={ex?.slug ?? ""}
+              name={ex?.name ?? ""}
+              size={140}
+              cycling={cycling}
+              activeFrame={activeFrame}
+            />
+          </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-lg leading-tight font-bold text-ink">{ex?.name}</h2>
             <p className="label-mono mt-1 text-ink-2">{ex?.muscle}</p>
             <p className="tnum mt-2 font-mono text-2xl font-semibold text-ink">
               {ex?.seconds
                 ? `${ex.sets} × ${ex.seconds}s`
-                : `${ex?.sets} × ${ex?.reps}`}
+                : `${ex?.sets} × ${ex?.reps ?? 10}`}
             </p>
             {ex?.description && (
               <p className="mt-2.5 border-t border-hairline pt-2.5 text-[13px] leading-snug text-ink-2">
@@ -375,12 +507,70 @@ export function WorkoutPlayer({
             )}
           </div>
         </div>
+
+        {/* Optional Weight & Rep Logging Section */}
+        <div className="border-t border-hairline px-4 py-3 bg-paper/30">
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setShowLogSheet((s) => !s)}
+              className="label-mono inline-flex items-center gap-1 text-ink-2 underline decoration-hairline hover:text-ink"
+            >
+              <IconPlus size={12} />
+              {showLogSheet ? "Hide set load log" : "Log load / weight (optional)"}
+            </button>
+            {(setDetails[ex?.slug ?? ""] ?? []).length > 0 && (
+              <span className="label-mono text-[11px] text-ink">
+                Logged: {(setDetails[ex?.slug ?? ""] ?? []).map((s, i) => `S${i+1}: ${s.weightKg ? `${s.weightKg}kg × ` : ""}${s.reps}`).join(" · ")}
+              </span>
+            )}
+          </div>
+
+          {showLogSheet && (
+            <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-hairline pt-3">
+              <div className="flex items-center gap-2">
+                <label htmlFor="set-weight" className="label-mono text-[11px] text-ink-2">
+                  Weight:
+                </label>
+                <div className="flex items-stretch border border-hairline-strong bg-card">
+                  <input
+                    id="set-weight"
+                    inputMode="decimal"
+                    value={currentKg}
+                    onChange={(e) => setCurrentKg(e.target.value)}
+                    placeholder="—"
+                    className="tnum w-16 bg-transparent px-2 py-1 font-mono text-sm"
+                  />
+                  <span className="flex items-center border-l border-hairline px-1.5 font-mono text-xs text-ink-2">
+                    kg
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label htmlFor="set-reps" className="label-mono text-[11px] text-ink-2">
+                  Reps:
+                </label>
+                <input
+                  id="set-reps"
+                  inputMode="numeric"
+                  value={currentReps}
+                  onChange={(e) => setCurrentReps(e.target.value)}
+                  placeholder={String(ex?.reps ?? 10)}
+                  className="tnum w-16 border border-hairline-strong bg-card px-2 py-1 font-mono text-sm"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Sets Progress Bar & Action */}
         <div className="space-y-3 border-t border-hairline p-4">
           <div className="flex items-center justify-between">
-            <span className="label-mono text-ink-2">Sets</span>
+            <span className="label-mono text-ink-2">Sets progress</span>
             <div className="flex items-center gap-3">
               <span className="tnum font-mono text-xs font-semibold text-ink">
-                {completed} of {ex?.sets} landed
+                {completed} of {ex?.sets} completed
               </span>
               {completed > 0 && (
                 <button
@@ -426,7 +616,7 @@ export function WorkoutPlayer({
             className="press w-full border border-ink bg-ink py-3.5 px-4 font-mono text-sm font-bold uppercase tracking-[0.09em] text-paper hover:bg-ink/90 active:scale-[0.99] transition-all"
           >
             {completed < (ex?.sets ?? 1) ? (
-              `Start set ${completed + 1}`
+              `Landed Set ${completed + 1} (Space)`
             ) : exIdx < exercises.length - 1 ? (
               <span className="inline-flex items-center justify-center gap-1.5">
                 Next exercise <IconArrowRight size={13} />
@@ -438,39 +628,63 @@ export function WorkoutPlayer({
         </div>
       </section>
 
-      {/* Rest Timer */}
+      {/* Upgraded Rest Timer Section with Quick Adjust Controls */}
       {rest != null && (
         <section
           aria-label="Rest timer"
           aria-live="polite"
-          className="flex items-center justify-between border border-hairline bg-board px-4 py-3 text-paper"
+          className="border border-hairline bg-board p-4 text-paper"
         >
-          <div className="flex items-center gap-3">
-            <span className="text-amber">
-              <IconClock size={20} />
-            </span>
-            <div>
-              <p className="label-mono text-[10px] text-amber">Rest Timer</p>
-              <span className="tnum font-mono text-3xl font-semibold text-amber">
-                {fmt(rest)}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="text-amber">
+                <IconClock size={24} />
               </span>
+              <div>
+                <p className="label-mono text-[10px] text-amber">Rest Countdown</p>
+                <span className="tnum font-mono text-3xl font-bold text-amber">
+                  {fmt(rest)}
+                </span>
+              </div>
             </div>
-          </div>
-          <div className="flex gap-px">
-            <button
-              type="button"
-              onClick={() => setRest((r) => (r ?? 0) + 30)}
-              className="press-amber label-mono border border-board-line bg-board px-3 py-2 text-paper hover:bg-paper/10"
-            >
-              +30s
-            </button>
-            <button
-              type="button"
-              onClick={() => setRest(null)}
-              className="press-amber label-mono border border-l-0 border-board-line bg-board px-3 py-2 text-amber hover:bg-amber/10"
-            >
-              Skip
-            </button>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setRest((r) => Math.max(0, (r ?? 0) - 15))}
+                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-paper hover:bg-paper/10"
+              >
+                -15s
+              </button>
+              <button
+                type="button"
+                onClick={() => setRest((r) => (r ?? 0) + 15)}
+                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-paper hover:bg-paper/10"
+              >
+                +15s
+              </button>
+              <button
+                type="button"
+                onClick={() => setRest(60)}
+                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-paper hover:bg-paper/10"
+              >
+                60s
+              </button>
+              <button
+                type="button"
+                onClick={() => setRest(90)}
+                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-paper hover:bg-paper/10"
+              >
+                90s
+              </button>
+              <button
+                type="button"
+                onClick={() => setRest(null)}
+                className="press-amber label-mono border border-board-line bg-board px-3 py-1.5 text-xs font-bold text-amber hover:bg-amber/10"
+              >
+                Skip
+              </button>
+            </div>
           </div>
         </section>
       )}
@@ -482,7 +696,11 @@ export function WorkoutPlayer({
       >
         <button
           type="button"
-          onClick={() => setExIdx((i) => Math.max(0, i - 1))}
+          onClick={() => {
+            setExIdx((i) => Math.max(0, i - 1));
+            setActiveFrame(undefined);
+            setCycling(true);
+          }}
           disabled={exIdx === 0}
           className="press label-mono border border-hairline-strong bg-card px-4 py-3 text-ink disabled:opacity-40 hover:bg-hairline/10"
         >
@@ -505,9 +723,11 @@ export function WorkoutPlayer({
         {exIdx < exercises.length - 1 ? (
           <button
             type="button"
-            onClick={() =>
-              setExIdx((i) => Math.min(exercises.length - 1, i + 1))
-            }
+            onClick={() => {
+              setExIdx((i) => Math.min(exercises.length - 1, i + 1));
+              setActiveFrame(undefined);
+              setCycling(true);
+            }}
             className="press label-mono inline-flex items-center gap-1.5 border border-hairline-strong bg-card px-4 py-3 text-ink hover:bg-hairline/10"
           >
             Next <IconArrowRight size={13} />

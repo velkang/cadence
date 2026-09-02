@@ -13,6 +13,20 @@
   --board-line: rgba(242, 243, 240, 0.14);
 }
 
+.dark,
+[data-theme="dark"] {
+  --paper: #121417;
+  --card: #191c21;
+  --ink: #f0f2ee;
+  --ink-2: #8f9aa5;
+  --signal: #f0432c;
+  --board: #0c0d0f;
+  --amber: #f5ad38;
+  --hairline: rgba(240, 242, 238, 0.14);
+  --hairline-strong: rgba(240, 242, 238, 0.28);
+  --board-line: rgba(240, 242, 238, 0.14);
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-card: var(--card);
@@ -40,6 +54,7 @@ body {
   line-height: 1.5;
   overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 ::selection {
@@ -119,6 +134,13 @@ input[type="radio"] {
 .fig-ink {
   filter: brightness(0);
   opacity: 0.92;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+.dark .fig-ink,
+[data-theme="dark"] .fig-ink {
+  filter: brightness(0) invert(1);
+  opacity: 0.92;
 }
 
 @keyframes solari-flip {
@@ -152,6 +174,20 @@ input[type="radio"] {
   100% {
     opacity: 1;
   }
+}
+
+@keyframes beacon {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 0.6;
+  }
+}
+.beacon-pulse {
+  animation: beacon 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -197,6 +197,8 @@ export default async function DashboardPage() {
     day: d.day,
     kind: d.kind,
     state: doneSet.has(d.day - 1) ? "done" : d.day - 1 === today.dayIndex ? "today" : "upcoming",
+    focus: d.kind === "workout" ? d.focus : "Rest & Mobility",
+    note: d.kind === "rest" ? d.note : `${d.exercises.length} exercises · progressive wave`,
   }));
   const meals = mealsForToday(program.slug, today.dayIndex);
   const mealSlots = meals
@@ -338,12 +340,19 @@ export default async function DashboardPage() {
             {mealList.map(({ slot, meal }) => (
               <li
                 key={slot}
-                className="flex items-baseline justify-between gap-3 border-b border-hairline py-2.5"
+                className="flex items-center justify-between gap-3 border-b border-hairline py-2.5"
               >
                 <span className="label-mono w-20 shrink-0 text-ink-2">{slot}</span>
-                <span className="min-w-0 flex-1 text-[13px] leading-snug">{meal.name}</span>
+                <span className="min-w-0 flex-1 text-[13px] leading-snug font-medium text-ink">
+                  {meal.name}
+                  {meal.veg && (
+                    <span className="ml-2 font-mono text-[10px] text-ink-2 border border-hairline px-1 rounded-[2px]">
+                      veg
+                    </span>
+                  )}
+                </span>
                 <span className="tnum shrink-0 font-mono text-[11px] text-ink-2">
-                  {meal.protein}P
+                  <span className="font-semibold text-ink">{meal.protein}g</span> P · {meal.carbs}g C
                 </span>
               </li>
             ))}

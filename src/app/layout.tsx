@@ -54,28 +54,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${archivo.variable} ${splineMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col pt-[env(safe-area-inset-top)]">
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("cadence-theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark");document.documentElement.setAttribute("data-theme","dark");}else{document.documentElement.classList.remove("dark");document.documentElement.setAttribute("data-theme","light");}}catch(e){}})();`,
+          }}
+        />
+      </head>
+      <body className="min-h-full flex flex-col pt-[env(safe-area-inset-top)] bg-paper text-ink">
         <PwaRegistrar />
-        {/*
-          DIRECTION: The Timetable (concept-seed 552d0702, code-led build)
-          THESIS: the program is a line of scheduled departures — today's session is the next
-          train, rest days are published maintenance windows; refuses the dark-neon fitness
-          dashboard this category always ships.
-          OWN-WORLD: cool paper #F2F3F0 ruled by hairlines, ink #14181C, signal red #E4321B spent
-          only on live signals, slate #5C6670 for service notes; one Solari board panel #171512
-          with flat amber #F0A429; Archivo (variable width, expanded headers) + Spline Sans Mono
-          tabular figures; strict row modules, double-height band headers, zero-transition presses.
-          STORY: you always know today's departure, you can see all 28 stops, food follows the
-          day's service, your weight is a punched ticket record.
-          FIRST VIEWPORT: board header with monumental day number; one lit departure row carrying
-          the single START action; the 28-stop route line; dining car band; ticket punch band;
-          platform nav.
-          FORM: The Timetable — roll candidate 7, seed key 552d0702.
-          FINISH: unreviewed and undocumented is unfinished; this build ends with the finish
-          review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
-        */}
         {children}
       </body>
     </html>
