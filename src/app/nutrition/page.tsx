@@ -1,24 +1,24 @@
-import Link from "next/link";
-import { requireUser } from "@/lib/identity";
-import { getState } from "@/lib/repo";
-import { getProgram, resolveDay } from "@/lib/programs";
-import { pickMeals, plateGuide, mealKcal, MEAL_SLOTS, type MealSlot } from "@/lib/meals";
-import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
-import { NutritionClient } from "@/components/nutrition-client";
+import Link from 'next/link'
+import { requireUser } from '@/lib/identity'
+import { getState } from '@/lib/repo'
+import { getProgram, resolveDay } from '@/lib/programs'
+import { pickMeals, plateGuide } from '@/lib/meals'
+import { StationHeader, PlatformNav, DesktopNav } from '@/components/app-shell'
+import { NutritionClient } from '@/components/nutrition-client'
 
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic'
 
-export const metadata = { title: "Nutrition" };
+export const metadata = { title: 'Nutrition' }
 
 export default async function NutritionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ v?: string }>;
+  searchParams: Promise<{ v?: string }>
 }) {
-  const { v } = await searchParams;
-  const salt = Number.parseInt(v ?? "0", 10) || 0;
-  const user = await requireUser();
-  const state = await getState(user.id);
+  const { v } = await searchParams
+  const salt = Number.parseInt(v ?? '0', 10) || 0
+  const user = await requireUser()
+  const state = await getState(user.id)
 
   if (!state.profile || !state.today) {
     return (
@@ -27,7 +27,7 @@ export default async function NutritionPage({
         <DesktopNav />
         <main className="mx-auto max-w-2xl px-5 py-16">
           <p className="font-mono text-sm text-signal">
-            Personalized meal suggestions unlock once your program is started —{" "}
+            Personalized meal suggestions unlock once your program is started —{' '}
             <Link href="/" className="underline">
               get started on the home page
             </Link>
@@ -36,14 +36,14 @@ export default async function NutritionPage({
         </main>
         <PlatformNav />
       </>
-    );
+    )
   }
 
-  const program = getProgram(state.profile.programSlug);
-  if (!program) return null;
-  const day = resolveDay(program, state.today.dayIndex);
-  const meals = pickMeals(day.mealFocus, day.day, salt);
-  const guide = plateGuide(state.latestWeightKg, day.mealFocus);
+  const program = getProgram(state.profile.programSlug)
+  if (!program) return null
+  const day = resolveDay(program, state.today.dayIndex)
+  const meals = pickMeals(day.mealFocus, day.day, salt)
+  const guide = plateGuide(state.latestWeightKg, day.mealFocus)
 
   return (
     <>
@@ -55,10 +55,10 @@ export default async function NutritionPage({
           guide={guide}
           focus={day.mealFocus}
           dayNumber={day.day}
-          isRest={day.kind === "rest"}
+          isRest={day.kind === 'rest'}
         />
       </main>
       <PlatformNav />
     </>
-  );
+  )
 }
