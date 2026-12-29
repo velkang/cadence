@@ -45,19 +45,19 @@ export default function OfflinePage() {
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-8 pb-24">
         {/* Solari Offline Station Panel */}
-        <div className="border border-hairline bg-board text-paper p-6 sm:p-8">
+        <div className="border border-hairline bg-board text-board-ink p-6 sm:p-8">
           <div className="flex items-center justify-between border-b border-board-line pb-4">
             <p className="label-mono text-amber">
               STATION SIGNAL · DISPATCH NOTICE
             </p>
-            <span className="label-mono tnum text-paper/60">CODE 503-OFF</span>
+            <span className="label-mono tnum text-board-ink/60">CODE 503-OFF</span>
           </div>
 
           <div className="py-6">
-            <h1 className="expanded text-2xl sm:text-3xl font-extrabold tracking-tight text-paper uppercase">
+            <h1 className="expanded text-2xl sm:text-3xl font-extrabold tracking-tight text-board-ink uppercase">
               No Network Signal
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-paper/70 max-w-prose">
+            <p className="mt-3 text-sm leading-relaxed text-board-ink/70 max-w-prose">
               Cadence is currently operating in offline mode. Previously viewed
               workouts, programs, and exercise illustrations remain cached and
               accessible on this device.
@@ -75,7 +75,7 @@ export default function OfflinePage() {
             </button>
             <Link
               href="/"
-              className="press label-mono inline-flex items-center justify-center border border-paper/20 bg-transparent px-5 py-3 text-[12px] font-bold tracking-wider text-paper uppercase hover:bg-paper/10"
+              className="press label-mono inline-flex items-center justify-center border border-board-ink/20 bg-transparent px-5 py-3 text-[12px] font-bold tracking-wider text-board-ink uppercase hover:bg-board-ink/10"
             >
               Return to Today&apos;s Board
             </Link>

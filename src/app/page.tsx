@@ -126,16 +126,16 @@ export default async function DashboardPage() {
             <br />
             complete
           </h1>
-          <section className="mt-6 border border-hairline bg-board px-5 py-5 text-paper">
+          <section className="mt-6 border border-hairline bg-board px-5 py-5 text-board-ink">
             <p className="label-mono text-amber">
               Block Summary · {state.completedCount} of {state.block?.totalDays ?? 28} days completed
             </p>
             <div className="tnum mt-3 grid grid-cols-2 gap-x-6 gap-y-2 font-mono text-sm">
-              <span className="text-paper/60">Started on</span>
+              <span className="text-board-ink/60">Started on</span>
               <span className="text-right">{fmt(started)}</span>
-              <span className="text-paper/60">Completed on</span>
+              <span className="text-board-ink/60">Completed on</span>
               <span className="text-right">{fmt(ended)}</span>
-              <span className="text-paper/60">Days completed</span>
+              <span className="text-board-ink/60">Days completed</span>
               <span className="text-right">{state.completedCount}</span>
             </div>
           </section>
@@ -266,10 +266,10 @@ export default async function DashboardPage() {
           </div>
         </section>
 
-        <section aria-label="Today's workout" className="border border-hairline bg-board text-paper">
+        <section aria-label="Today's workout" className="border border-hairline bg-board text-board-ink">
           <div className="flex items-center justify-between border-b border-board-line px-4 py-2.5">
             <h2 className="label-mono text-amber">Today&apos;s Plan</h2>
-            <span className="label-mono text-paper/60">
+            <span className="label-mono text-board-ink/60">
               {day.kind === "rest"
                 ? "REST DAY"
                 : day.week === 4
@@ -283,7 +283,7 @@ export default async function DashboardPage() {
                 <p className="condensed truncate text-2xl font-bold tracking-wide uppercase">
                   {day.focus}
                 </p>
-                <p className="tnum label-mono mt-1 text-paper/70">
+                <p className="tnum label-mono mt-1 text-board-ink/70">
                   {day.exercises.length} exercises · {today.duration} · progressive wave
                 </p>
               </div>
@@ -303,7 +303,7 @@ export default async function DashboardPage() {
                 <p className="condensed text-2xl font-bold tracking-wide uppercase">
                   Rest & Recovery Day
                 </p>
-                <p className="mt-1 max-w-prose text-[13px] leading-snug text-paper/75">{day.note}</p>
+                <p className="mt-1 max-w-prose text-[13px] leading-snug text-board-ink/75">{day.note}</p>
                 <Link
                   href={`/workout/${today.dayIndex}`}
                   className="label-mono mt-3 inline-flex items-center gap-1.5 text-amber underline decoration-amber/40 underline-offset-4"

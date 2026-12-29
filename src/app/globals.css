@@ -7,6 +7,8 @@
   --ink-2: #5c6670;
   --signal: #e4321b;
   --board: #171512;
+  /* Text on board panels: board stays dark in both themes, so this never flips */
+  --board-ink: #f2f3f0;
   --amber: #f0a429;
   --hairline: rgba(20, 24, 28, 0.16);
   --hairline-strong: rgba(20, 24, 28, 0.32);
@@ -34,6 +36,7 @@
   --color-ink-2: var(--ink-2);
   --color-signal: var(--signal);
   --color-board: var(--board);
+  --color-board-ink: var(--board-ink);
   --color-amber: var(--amber);
   --color-hairline: var(--hairline);
   --color-hairline-strong: var(--hairline-strong);

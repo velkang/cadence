@@ -295,11 +295,11 @@ export function ProgressClient({
                 key={c.cycleId}
                 className="flex items-stretch border border-hairline-strong bg-card"
               >
-                <div className="relative flex w-16 shrink-0 flex-col items-center justify-center border-r border-dashed border-hairline-strong bg-board py-3 text-paper">
+                <div className="relative flex w-16 shrink-0 flex-col items-center justify-center border-r border-dashed border-hairline-strong bg-board py-3 text-board-ink">
                   <span className="expanded text-2xl font-black text-amber">
                     {c.blockIndex}
                   </span>
-                  <span className="label-mono text-[8px] text-paper/60 uppercase">Block</span>
+                  <span className="label-mono text-[8px] text-board-ink/60 uppercase">Block</span>
                 </div>
                 <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3 p-3.5">
                   <div>

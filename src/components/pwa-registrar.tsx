@@ -227,7 +227,7 @@ export function PwaRegistrar() {
         >
           <div className="mx-auto flex max-w-2xl items-center justify-center gap-2">
             <span className="h-2 w-2 rounded-full bg-signal animate-ping" />
-            <span className="label-mono text-[11px] font-bold tracking-wider uppercase text-paper">
+            <span className="label-mono text-[11px] font-bold tracking-wider uppercase text-board-ink">
               Signal Lost — Operating Offline
             </span>
           </div>
@@ -239,7 +239,7 @@ export function PwaRegistrar() {
         <aside
           role="status"
           aria-live="polite"
-          className="fixed top-0 inset-x-0 z-50 bg-board text-paper border-b border-hairline px-4 py-2 text-center transition-opacity"
+          className="fixed top-0 inset-x-0 z-50 bg-board text-board-ink border-b border-hairline px-4 py-2 text-center transition-opacity"
         >
           <div className="mx-auto flex max-w-2xl items-center justify-center gap-2">
             <span className="h-2 w-2 rounded-full bg-amber" />
@@ -255,7 +255,7 @@ export function PwaRegistrar() {
         <aside
           role="region"
           aria-label="Install App"
-          className="fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto md:w-96 z-50 border border-hairline-strong bg-board p-4 text-paper shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-200"
+          className="fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto md:w-96 z-50 border border-hairline-strong bg-board p-4 text-board-ink shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-200"
         >
           <div className="flex items-start gap-3">
             <div className="relative h-10 w-10 shrink-0 overflow-hidden border border-board-line bg-[#100F0D]">
@@ -271,10 +271,10 @@ export function PwaRegistrar() {
               <p className="label-mono text-amber text-[10px]">
                 INSTALL APPLICATION
               </p>
-              <h3 className="expanded text-sm font-extrabold uppercase tracking-tight text-paper">
+              <h3 className="expanded text-sm font-extrabold uppercase tracking-tight text-board-ink">
                 Cadence on Home Screen
               </h3>
-              <p className="mt-1 text-[12px] leading-snug text-paper/70">
+              <p className="mt-1 text-[12px] leading-snug text-board-ink/70">
                 Install for instant offline launch and full-screen workouts.
               </p>
               <div className="mt-3 flex items-center gap-2">
@@ -288,7 +288,7 @@ export function PwaRegistrar() {
                 <button
                   type="button"
                   onClick={dismissInstall}
-                  className="press label-mono border border-board-line px-3 py-1.5 text-[11px] text-paper/60 uppercase hover:text-paper"
+                  className="press label-mono border border-board-line px-3 py-1.5 text-[11px] text-board-ink/60 uppercase hover:text-board-ink"
                 >
                   Later
                 </button>
@@ -306,7 +306,7 @@ export function PwaRegistrar() {
           aria-label="Add Cadence to iPhone Home Screen"
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-6 animate-in fade-in duration-150"
         >
-          <div className="relative w-full max-w-md border border-board-line bg-board p-5 text-paper shadow-2xl">
+          <div className="relative w-full max-w-md border border-board-line bg-board p-5 text-board-ink shadow-2xl">
             {/* Header with App Icon and Close Button */}
             <div className="flex items-start justify-between gap-3 border-b border-board-line pb-4">
               <div className="flex items-center gap-3">
@@ -323,7 +323,7 @@ export function PwaRegistrar() {
                   <p className="label-mono text-amber text-[10px]">
                     IPHONE &amp; IPAD SETUP
                   </p>
-                  <h2 className="expanded text-base font-extrabold uppercase tracking-tight text-paper">
+                  <h2 className="expanded text-base font-extrabold uppercase tracking-tight text-board-ink">
                     Add Cadence to Home Screen
                   </h2>
                 </div>
@@ -332,7 +332,7 @@ export function PwaRegistrar() {
                 type="button"
                 onClick={dismissInstall}
                 aria-label="Close dialog"
-                className="press text-paper/60 hover:text-paper p-1 cursor-pointer"
+                className="press text-board-ink/60 hover:text-board-ink p-1 cursor-pointer"
               >
                 <svg
                   width="18"
@@ -356,10 +356,10 @@ export function PwaRegistrar() {
                 <div className="flex items-start gap-2.5">
                   <span className="mt-0.5 inline-block h-2 w-2 shrink-0 rounded-full bg-signal" />
                   <div>
-                    <p className="label-mono text-[11px] font-bold text-paper">
+                    <p className="label-mono text-[11px] font-bold text-board-ink">
                       In-App Browser Detected
                     </p>
-                    <p className="mt-1 text-[12px] leading-relaxed text-paper/80">
+                    <p className="mt-1 text-[12px] leading-relaxed text-board-ink/80">
                       Apple does not allow installing web apps from inside apps
                       (Instagram, Twitter/X, TikTok, Gmail, etc.).
                     </p>
@@ -378,7 +378,7 @@ export function PwaRegistrar() {
             ) : (
               /* Step-by-Step Safari Instructions */
               <div className="mt-4 space-y-3">
-                <p className="text-[12.5px] leading-snug text-paper/80">
+                <p className="text-[12.5px] leading-snug text-board-ink/80">
                   Safari requires 3 quick taps to install standalone training
                   blocks on your device:
                 </p>
@@ -389,7 +389,7 @@ export function PwaRegistrar() {
                       1
                     </span>
                     <div className="flex-1">
-                      <p className="font-medium text-paper">
+                      <p className="font-medium text-board-ink">
                         Tap the{' '}
                         <span className="inline-flex items-center gap-1 font-bold text-amber">
                           Share button
@@ -410,7 +410,7 @@ export function PwaRegistrar() {
                           </svg>
                         </span>
                       </p>
-                      <p className="text-[11px] text-paper/60 mt-0.5">
+                      <p className="text-[11px] text-board-ink/60 mt-0.5">
                         Found in Safari&apos;s bottom toolbar on iPhone (or top
                         bar on iPad).
                       </p>
@@ -422,9 +422,9 @@ export function PwaRegistrar() {
                       2
                     </span>
                     <div className="flex-1">
-                      <p className="font-medium text-paper">
+                      <p className="font-medium text-board-ink">
                         Scroll down and tap{' '}
-                        <span className="inline-flex items-center gap-1 font-bold text-paper underline decoration-amber underline-offset-2">
+                        <span className="inline-flex items-center gap-1 font-bold text-board-ink underline decoration-amber underline-offset-2">
                           Add to Home Screen
                           <svg
                             width="14"
@@ -450,7 +450,7 @@ export function PwaRegistrar() {
                           </svg>
                         </span>
                       </p>
-                      <p className="text-[11px] text-paper/60 mt-0.5">
+                      <p className="text-[11px] text-board-ink/60 mt-0.5">
                         In the actions list below the contact icons.
                       </p>
                     </div>
@@ -461,14 +461,14 @@ export function PwaRegistrar() {
                       3
                     </span>
                     <div className="flex-1">
-                      <p className="font-medium text-paper">
+                      <p className="font-medium text-board-ink">
                         Tap{' '}
                         <span className="font-bold text-amber uppercase">
                           &quot;Add&quot;
                         </span>{' '}
                         in the top right corner.
                       </p>
-                      <p className="text-[11px] text-paper/60 mt-0.5">
+                      <p className="text-[11px] text-board-ink/60 mt-0.5">
                         Cadence will appear directly on your home screen.
                       </p>
                     </div>
@@ -482,7 +482,7 @@ export function PwaRegistrar() {
               <button
                 type="button"
                 onClick={() => setShowTroubleshooting(!showTroubleshooting)}
-                className="flex w-full items-center justify-between text-left text-[11px] font-medium text-paper/70 hover:text-paper cursor-pointer"
+                className="flex w-full items-center justify-between text-left text-[11px] font-medium text-board-ink/70 hover:text-board-ink cursor-pointer"
               >
                 <span className="label-mono text-amber">
                   Can&apos;t see &quot;Add to Home Screen&quot; in Safari?
@@ -493,33 +493,33 @@ export function PwaRegistrar() {
               </button>
 
               {showTroubleshooting && (
-                <div className="mt-2.5 space-y-2 bg-[#12100E] p-3 text-[11.5px] leading-relaxed text-paper/70 border border-board-line">
+                <div className="mt-2.5 space-y-2 bg-[#12100E] p-3 text-[11.5px] leading-relaxed text-board-ink/70 border border-board-line">
                   <p>
-                    <strong className="text-paper">1. Scroll Down:</strong> In
+                    <strong className="text-board-ink">1. Scroll Down:</strong> In
                     iOS 16, 17, and 18, Safari places &quot;Add to Home
                     Screen&quot; further down the Share menu past the first row
                     of apps.
                   </p>
                   <p>
-                    <strong className="text-paper">
+                    <strong className="text-board-ink">
                       2. Check Private Browsing:
                     </strong>{' '}
                     Safari disables &quot;Add to Home Screen&quot; in Private
                     Browsing mode. Switch to a standard tab and reload.
                   </p>
                   <p>
-                    <strong className="text-paper">
+                    <strong className="text-board-ink">
                       3. Edit Actions Sheet:
                     </strong>{' '}
                     Scroll to the bottom of the Share Sheet, tap{' '}
-                    <span className="text-paper font-semibold">
+                    <span className="text-board-ink font-semibold">
                       &quot;Edit Actions...&quot;
                     </span>
                     , and verify &quot;Add to Home Screen&quot; is enabled with a
                     green plus.
                   </p>
                   <p>
-                    <strong className="text-paper">
+                    <strong className="text-board-ink">
                       4. School / Work Device:
                     </strong>{' '}
                     If your iPhone has an MDM or Screen Time profile, app
@@ -531,7 +531,7 @@ export function PwaRegistrar() {
 
             {/* Footer actions */}
             <div className="mt-5 flex items-center justify-between gap-3 border-t border-board-line pt-3">
-              <span className="label-mono text-[10px] text-paper/40">
+              <span className="label-mono text-[10px] text-board-ink/40">
                 PWA SPEC · STANDALONE
               </span>
               <button

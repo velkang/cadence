@@ -332,7 +332,7 @@ export function WorkoutPlayer({
           </div>
 
           {/* Countdown Timer */}
-          <div className="border-t border-hairline bg-board p-4 text-paper">
+          <div className="border-t border-hairline bg-board p-4 text-board-ink">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <span className="text-amber">
@@ -357,14 +357,14 @@ export function WorkoutPlayer({
                 <button
                   type="button"
                   onClick={() => setWarmupTimer((t) => t + 15)}
-                  className="press-amber label-mono border border-board-line px-3 py-2 text-paper"
+                  className="press-amber label-mono border border-board-line px-3 py-2 text-board-ink"
                 >
                   +15s
                 </button>
                 <button
                   type="button"
                   onClick={() => setWarmupTimer(currentWarmup.seconds)}
-                  className="press-amber label-mono border border-board-line px-3 py-2 text-paper"
+                  className="press-amber label-mono border border-board-line px-3 py-2 text-board-ink"
                 >
                   Reset
                 </button>
@@ -650,7 +650,7 @@ export function WorkoutPlayer({
         <section
           aria-label="Rest timer"
           aria-live="polite"
-          className="border border-hairline bg-board p-4 text-paper"
+          className="border border-hairline bg-board p-4 text-board-ink"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -669,28 +669,28 @@ export function WorkoutPlayer({
               <button
                 type="button"
                 onClick={() => setRest((r) => Math.max(0, (r ?? 0) - 15))}
-                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-paper hover:bg-paper/10"
+                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-board-ink hover:bg-board-ink/10"
               >
                 -15s
               </button>
               <button
                 type="button"
                 onClick={() => setRest((r) => (r ?? 0) + 15)}
-                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-paper hover:bg-paper/10"
+                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-board-ink hover:bg-board-ink/10"
               >
                 +15s
               </button>
               <button
                 type="button"
                 onClick={() => setRest(60)}
-                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-paper hover:bg-paper/10"
+                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-board-ink hover:bg-board-ink/10"
               >
                 60s
               </button>
               <button
                 type="button"
                 onClick={() => setRest(90)}
-                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-paper hover:bg-paper/10"
+                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-board-ink hover:bg-board-ink/10"
               >
                 90s
               </button>

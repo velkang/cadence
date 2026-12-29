@@ -31,9 +31,9 @@ function CompletedWorkout({
           Back to Progress
         </Link>
       </div>
-      <section className="border border-hairline bg-board px-4 py-4 text-paper">
+      <section className="border border-hairline bg-board px-4 py-4 text-board-ink">
         <p className="label-mono text-amber">Workout Summary · {log.status === "completed" ? "All sets completed" : "Partial session"}</p>
-        <p className="tnum mt-1 font-mono text-sm text-paper/70">
+        <p className="tnum mt-1 font-mono text-sm text-board-ink/70">
           {new Date(log.completedAt).toLocaleString("en-GB", {
             day: "2-digit",
             month: "short",
@@ -107,11 +107,11 @@ export default async function WorkoutPage({
                 Back to Dashboard
               </Link>
             </div>
-            <section className="border border-hairline bg-board px-4 py-5 text-paper">
+            <section className="border border-hairline bg-board px-4 py-5 text-board-ink">
               <h1 className="condensed text-3xl font-bold tracking-wide uppercase">
                 Rest & Recovery Day
               </h1>
-              <p className="mt-2 max-w-prose text-[13px] leading-snug text-paper/75">{day.note}</p>
+              <p className="mt-2 max-w-prose text-[13px] leading-snug text-board-ink/75">{day.note}</p>
             </section>
             <section aria-label="Recommended stretches" className="band pt-4">
               <h2 className="label-mono text-ink-2">Recommended Stretches · Optional Mobility</h2>
