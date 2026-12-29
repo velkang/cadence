@@ -1,10 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { connectDB } from "./db";
 import {
-  Profile,
-  WeightEntry,
-  DayLog,
-  ProgramCycle,
+  getModels,
   type ProfileDoc,
   type EquipmentTierValue,
   type SetResult,
@@ -70,6 +66,7 @@ async function resolveActivePlan(profile: {
   equipmentTier?: EquipmentTierValue;
   activeCycleId?: string;
 }) {
+  const { ProgramCycle } = await getModels();
   const fallbackTier = profile.equipmentTier ?? "home";
   let cycleDoc: {
     planVersion?: number;
@@ -90,7 +87,7 @@ async function resolveActivePlan(profile: {
 
 export async function getState(userId: string | null): Promise<ServiceState> {
   if (!userId) return EMPTY_STATE;
-  await connectDB();
+  const { Profile, WeightEntry, DayLog } = await getModels();
   const profile = await Profile.findOne({ userId }).lean();
   if (!profile) return EMPTY_STATE;
 
@@ -174,6 +171,7 @@ async function ensureCycleRecord(
   blockIndex = 1,
   planVersion: number = PLAN_VERSION,
 ): Promise<void> {
+  const { ProgramCycle } = await getModels();
   await ProgramCycle.updateOne(
     { cycleId },
     {
@@ -192,6 +190,7 @@ async function ensureCycleRecord(
 }
 
 async function nextBlockIndex(userId: string, programSlug: string): Promise<number> {
+  const { ProgramCycle } = await getModels();
   const last = await ProgramCycle.findOne({ userId, programSlug })
     .sort({ blockIndex: -1 })
     .select({ blockIndex: 1 })
@@ -208,7 +207,7 @@ export async function upsertProfile(
     weightKg?: number | null;
   },
 ): Promise<ProfileDoc> {
-  await connectDB();
+  const { Profile, WeightEntry } = await getModels();
   const existing = await Profile.findOne({ userId });
   if (existing) {
     existing.heightCm = input.heightCm;
@@ -261,7 +260,7 @@ export async function startCycle(
   programSlug?: string,
   equipmentTier?: EquipmentTierValue,
 ): Promise<CycleOutcome> {
-  await connectDB();
+  const { Profile } = await getModels();
   const profile = await Profile.findOne({ userId });
   if (!profile) return { error: "No profile.", status: 401 as const };
   const tier = equipmentTier ?? profile.equipmentTier ?? "home";
@@ -294,7 +293,7 @@ export async function startCycle(
 
 export async function getActiveProgram(userId: string | null) {
   if (!userId) return null;
-  await connectDB();
+  const { Profile } = await getModels();
   const profile = await Profile.findOne({ userId }).lean();
   if (!profile) return null;
   const { program } = await resolveActivePlan(profile);
@@ -302,12 +301,12 @@ export async function getActiveProgram(userId: string | null) {
 }
 
 export async function hasProfile(userId: string): Promise<boolean> {
-  await connectDB();
+  const { Profile } = await getModels();
   return (await Profile.countDocuments({ userId })) > 0;
 }
 
 export async function addWeight(userId: string, kg: number) {
-  await connectDB();
+  const { WeightEntry } = await getModels();
   const entry = await WeightEntry.create({ userId, kg, loggedAt: new Date() });
   return { id: String(entry._id), kg: entry.kg, loggedAt: entry.loggedAt };
 }
@@ -330,7 +329,7 @@ export async function completeDay(
   dayIndex: number,
   submitted: SubmittedSet[],
 ): Promise<CompleteOutcome> {
-  await connectDB();
+  const { Profile, DayLog, ProgramCycle } = await getModels();
   const profile = await Profile.findOne({ userId });
   if (!profile) return { error: "No profile.", status: 401 };
   const { program, tier, blockIndex } = await resolveActivePlan({
@@ -454,7 +453,7 @@ export async function completeDay(
 }
 
 export async function getActiveDayLog(userId: string, dayIndex: number) {
-  await connectDB();
+  const { Profile, DayLog } = await getModels();
   const profile = await Profile.findOne({ userId }).lean();
   if (!profile) return null;
   const log = await DayLog.findOne({
@@ -485,7 +484,7 @@ export async function getProgress(userId: string | null) {
   if (!userId) {
     return { weights: [], days: [], cycles: [], streak: 0 };
   }
-  await connectDB();
+  const { WeightEntry, DayLog, ProgramCycle } = await getModels();
   const weights = await WeightEntry.find({ userId }).sort({ loggedAt: 1 }).lean();
   const days = await DayLog.find({ userId }).sort({ completedAt: 1 }).lean();
   const cycles = await ProgramCycle.find({ userId }).sort({ startedAt: 1 }).lean();

@@ -1,4 +1,4 @@
-import mongoose, { Schema, type Model, type Types } from "mongoose";
+import mongoose, { Schema, type Connection, type Model, type Types } from "mongoose";
 import { connectDB } from "./db";
 import { EQUIPMENT_TIERS, type EquipmentTier } from "./equipment";
 import { MAX_LOG_REPS, MAX_LOG_WEIGHT_KG, type SetLog } from "./set-logs";
@@ -131,22 +131,23 @@ const DayLogSchema = new Schema<DayLogDoc>(
 
 DayLogSchema.index({ userId: 1, cycleId: 1, dayIndex: 1 }, { unique: true });
 
-export const Profile: Model<ProfileDoc> =
-  (mongoose.models["Profile"] as Model<ProfileDoc> | undefined) ??
-  mongoose.model<ProfileDoc>("Profile", ProfileSchema);
-
-export const WeightEntry: Model<WeightEntryDoc> =
-  (mongoose.models["WeightEntry"] as Model<WeightEntryDoc> | undefined) ??
-  mongoose.model<WeightEntryDoc>("WeightEntry", WeightEntrySchema);
-
-export const ProgramCycle: Model<ProgramCycleDoc> =
-  (mongoose.models["ProgramCycle"] as Model<ProgramCycleDoc> | undefined) ??
-  mongoose.model<ProgramCycleDoc>("ProgramCycle", ProgramCycleSchema);
-
-export const DayLog: Model<DayLogDoc> =
-  (mongoose.models["DayLog"] as Model<DayLogDoc> | undefined) ??
-  mongoose.model<DayLogDoc>("DayLog", DayLogSchema);
-
-export async function modelsReady() {
-  await connectDB();
+function modelOn<T>(conn: Connection, name: string, schema: Schema<T>): Model<T> {
+  return (conn.models[name] as Model<T> | undefined) ?? conn.model<T>(name, schema);
 }
+
+function modelsOn(conn: Connection) {
+  return {
+    Profile: modelOn(conn, "Profile", ProfileSchema),
+    WeightEntry: modelOn(conn, "WeightEntry", WeightEntrySchema),
+    ProgramCycle: modelOn(conn, "ProgramCycle", ProgramCycleSchema),
+    DayLog: modelOn(conn, "DayLog", DayLogSchema),
+  };
+}
+
+/** Models on the current connection. App code must use these, not the shared ones below. */
+export async function getModels() {
+  return modelsOn(await connectDB());
+}
+
+/** Models on the shared connection, which doesn't work on Cloudflare. For tests and scripts. */
+export const { Profile, WeightEntry, ProgramCycle, DayLog } = modelsOn(mongoose.connection);

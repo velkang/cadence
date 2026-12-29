@@ -1,8 +1,10 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
+import type { Connection } from "mongoose";
 import { connectDB } from "./db";
 
-const globalRef = globalThis as unknown as { __cadenceAuth?: ReturnType<typeof buildAuth> };
+// One per connection, because on Cloudflare each request has its own
+const authByConnection = new WeakMap<Connection, ReturnType<typeof buildAuth>>();
 
 function requireSecret(): string {
   const secret = process.env.BETTER_AUTH_SECRET;
@@ -14,8 +16,7 @@ function requireSecret(): string {
   return secret;
 }
 
-async function buildAuth() {
-  const conn = await connectDB();
+function buildAuth(conn: Connection) {
   const db = conn.db!;
   return betterAuth({
     database: mongodbAdapter(db),
@@ -39,9 +40,11 @@ async function buildAuth() {
   });
 }
 
-export function getAuth() {
-  if (!globalRef.__cadenceAuth) {
-    globalRef.__cadenceAuth = buildAuth();
-  }
-  return globalRef.__cadenceAuth;
+export async function getAuth() {
+  const conn = await connectDB();
+  const existing = authByConnection.get(conn);
+  if (existing) return existing;
+  const auth = buildAuth(conn);
+  authByConnection.set(conn, auth);
+  return auth;
 }
