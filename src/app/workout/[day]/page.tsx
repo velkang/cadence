@@ -26,13 +26,16 @@ function CompletedWorkout({
   return (
     <div className="space-y-5">
       <div className="flex items-baseline justify-between gap-4">
-        <p className="label-mono text-ink-2">Day {day.day} · {day.focus}</p>
-        <Link href="/progress" className="label-mono text-ink underline decoration-hairline-strong underline-offset-4">
+        <div className="min-w-0">
+          <p className="label-mono text-ink-2">Day {day.day}</p>
+          <p className="text-lg leading-snug font-semibold">{day.focus}</p>
+        </div>
+        <Link href="/progress" className="label-mono whitespace-nowrap text-ink underline decoration-hairline-strong underline-offset-4">
           Back to Progress
         </Link>
       </div>
-      <section className="border border-hairline bg-board px-4 py-4 text-board-ink">
-        <p className="label-mono text-amber">Workout Summary · {log.status === "completed" ? "All sets completed" : "Partial session"}</p>
+      <section className="border border-hairline bg-board p-5 text-board-ink">
+        <p className="label-mono text-amber">{log.status === "completed" ? "All sets done" : "Some sets done"}</p>
         <p className="tnum mt-1 font-mono text-sm text-board-ink/70">
           {new Date(log.completedAt).toLocaleString("en-GB", {
             day: "2-digit",
@@ -48,12 +51,12 @@ function CompletedWorkout({
           const result = resultBySlug.get(exercise.slug);
           const desc = exerciseDescription(exercise.slug);
           return (
-            <li key={exercise.slug} className="flex items-center gap-4 border-b border-hairline py-3">
+            <li key={exercise.slug} className="flex items-start gap-4 border-b border-hairline py-5">
               <ExerciseFigure slug={exercise.slug} name={exercise.name} size={72} cycling={false} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{exercise.name}</p>
                 <p className="tnum label-mono mt-0.5 text-ink-2">
-                  {result?.setsDone ?? 0} of {result?.setsPlanned ?? exercise.sets} sets completed
+                  {result?.setsDone ?? 0} of {result?.setsPlanned ?? exercise.sets} sets done
                 </p>
                 {result && result.sets.length > 0 && (
                   <p className="tnum mt-1 font-mono text-xs text-ink">
@@ -101,20 +104,20 @@ export default async function WorkoutPage({
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-32">
         {day.kind === "rest" ? (
           <div className="space-y-5">
-            <div className="flex items-baseline justify-between">
-              <p className="label-mono text-ink-2">Day {day.day} · Rest & Recovery</p>
+            <div className="flex items-baseline justify-between gap-4">
+              <p className="label-mono whitespace-nowrap text-ink-2">Day {day.day}</p>
               <Link href="/" className="label-mono text-ink underline decoration-hairline-strong underline-offset-4">
-                Back to Dashboard
+                Back to Today
               </Link>
             </div>
-            <section className="border border-hairline bg-board px-4 py-5 text-board-ink">
+            <section className="border border-hairline bg-board p-5 text-board-ink">
               <h1 className="condensed text-3xl font-bold tracking-wide uppercase">
                 Rest & Recovery Day
               </h1>
               <p className="mt-2 max-w-prose text-[13px] leading-snug text-board-ink/75">{day.note}</p>
             </section>
             <section aria-label="Recommended stretches" className="band pt-4">
-              <h2 className="label-mono text-ink-2">Recommended Stretches · Optional Mobility</h2>
+              <h2 className="label-mono text-ink-2">Stretches (optional)</h2>
               <ul className="mt-3 border-t border-hairline">
                 {day.stretchSlugs.map((slug) => {
                   const ex = getExercise(slug);

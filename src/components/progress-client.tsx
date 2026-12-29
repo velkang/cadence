@@ -2,20 +2,20 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { IconArrowRight, IconCheck, IconFlame } from "./icons";
+import { IconArrowRight } from "./icons";
+import { MetaLine } from "./meta-line";
 
 export type WeightPoint = {
   kg: number;
   loggedAt: string;
 };
 
-export type CompletedCycle = {
+export type TrainingBlock = {
   cycleId: string;
-  programSlug: string;
+  programName: string;
   blockIndex: number;
   completedDays: number;
   startedAt: string;
-  lastAt: string;
 };
 
 export type ProgressWorkoutDay = {
@@ -41,7 +41,7 @@ export function ProgressClient({
   weights: WeightPoint[];
   heightCm: number;
   completedDayIndexes: number[];
-  cycles: CompletedCycle[];
+  cycles: TrainingBlock[];
   programName: string;
   totalBlockDays?: number;
   days: ProgressWorkoutDay[];
@@ -92,24 +92,23 @@ export function ProgressClient({
     };
   });
 
+  const trainedBlocks = cycles.filter((c) => c.completedDays > 0).reverse();
   const polylineStr = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 
   return (
     <div className="space-y-8">
       {/* Header */}
       <header className="pb-2">
-        <h1 className="expanded text-3xl font-extrabold uppercase tracking-tight text-ink">
+        <h1 className="expanded text-[clamp(1.5rem,8vw,1.875rem)] leading-tight font-extrabold uppercase tracking-tight text-ink">
           Progress
         </h1>
-        <p className="label-mono mt-1 text-ink-2">
-          {programName} · Departure history & weight ledger
-        </p>
+        <p className="mt-2 text-sm text-ink-2">{programName}: your workouts and body weight.</p>
       </header>
 
       {/* Interactive Body Weight Trend Card */}
       <section aria-label="Body weight trend" className="border border-hairline bg-card p-5">
         <div className="flex items-baseline justify-between">
-          <h2 className="label-mono text-ink-2">Body Weight Ledger</h2>
+          <h2 className="label-mono text-ink-2">Body weight</h2>
           {delta != null && (
             <p className="tnum font-mono text-sm">
               <span className={delta <= 0 ? "text-ink font-semibold" : "text-ink font-semibold"}>
@@ -194,12 +193,12 @@ export function ProgressClient({
             </svg>
           </div>
         ) : (
-          <p className="label-mono mt-3 text-ink-2">
-            One weigh-in recorded — interactive curve plots after 2+ entries.
+          <p className="mt-3 text-sm text-ink-2">
+            {weights.length === 0 ? "No weigh-ins yet." : "Add a second weigh-in to see your trend."}
           </p>
         )}
 
-        <div className="mt-3 flex items-center justify-between text-xs text-ink-2">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-ink-2">
           <span className="label-mono">
             {weights.length} {weights.length === 1 ? "entry" : "entries"} on record
           </span>
@@ -209,26 +208,20 @@ export function ProgressClient({
 
       {/* 28-Day Departure Punch Matrix (4 Weeks × 7 Days) */}
       <section aria-label="Departure punch grid" className="border border-hairline bg-card p-5">
-        <div className="flex items-baseline justify-between">
-          <div>
-            <h2 className="label-mono text-ink-2">Block Adherence · Departure Punch Card</h2>
-            <p className="condensed mt-0.5 text-lg font-bold uppercase text-ink">
-              {completedCount} of {totalBlockDays} Stops Landed ({adherence}%)
-            </p>
-          </div>
-          <span className="label-mono border border-hairline bg-paper px-2 py-1 text-xs text-ink">
-            Block Wave 1
-          </span>
-        </div>
+        <h2 className="label-mono text-ink-2">This block</h2>
+        <p className="condensed mt-1 text-xl font-bold uppercase text-ink">
+          {completedCount} of {totalBlockDays} days done ({adherence}%)
+        </p>
 
         {/* 4-Week Grid */}
-        <div className="mt-4 space-y-2.5">
+        <div className="mt-5 space-y-2.5">
           {[1, 2, 3, 4].map((weekNum) => {
             const weekDays = days.filter((d) => d.week === weekNum);
             return (
               <div key={weekNum} className="flex items-center gap-2">
-                <span className="label-mono w-14 shrink-0 text-[10px] text-ink-2">
-                  Week {weekNum}
+                <span className="label-mono w-8 shrink-0 whitespace-nowrap text-ink-2">
+                  <span className="sr-only">Week </span>
+                  <span aria-hidden>Wk</span> {weekNum}
                 </span>
                 <div className="grid flex-1 grid-cols-7 gap-1.5">
                   {weekDays.map((d) => {
@@ -240,7 +233,7 @@ export function ProgressClient({
                       <Link
                         key={d.dayIndex}
                         href={isDone || isToday ? `/workout/${d.dayIndex}` : "#"}
-                        title={`Day ${d.dayNumber}: ${d.focus} (${isDone ? "Completed" : isToday ? "Today" : "Upcoming"})`}
+                        aria-label={`Day ${d.dayNumber}: ${d.focus} (${isDone ? "Completed" : isToday ? "Today" : "Upcoming"})`}
                         className={`group relative flex h-10 flex-col items-center justify-center border transition-all ${
                           isToday
                             ? "border-signal bg-signal/10 ring-1 ring-signal"
@@ -256,13 +249,6 @@ export function ProgressClient({
                         >
                           {isDone ? "✓" : isRest ? "R" : d.dayNumber}
                         </span>
-                        <span
-                          className={`label-mono text-[8px] leading-none mt-0.5 ${
-                            isDone ? "text-paper/70" : isToday ? "text-signal" : "text-ink-2"
-                          }`}
-                        >
-                          D{d.dayNumber}
-                        </span>
                       </Link>
                     );
                   })}
@@ -272,7 +258,7 @@ export function ProgressClient({
           })}
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-hairline pt-3 text-[11px] text-ink-2 font-mono">
+        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-hairline pt-4 font-mono text-xs text-ink-2">
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 bg-ink inline-block" /> Completed
           </span>
@@ -285,47 +271,38 @@ export function ProgressClient({
         </div>
       </section>
 
-      {/* Completed Blocks / Boarding Passes */}
-      {cycles.length > 0 && (
-        <section aria-label="Completed training blocks" className="space-y-3">
-          <h2 className="label-mono text-ink-2">Completed Training Blocks · Boarding History</h2>
-          <div className="space-y-2">
-            {[...cycles].reverse().map((c) => (
-              <div
-                key={c.cycleId}
-                className="flex items-stretch border border-hairline-strong bg-card"
-              >
-                <div className="relative flex w-16 shrink-0 flex-col items-center justify-center border-r border-dashed border-hairline-strong bg-board py-3 text-board-ink">
-                  <span className="expanded text-2xl font-black text-amber">
-                    {c.blockIndex}
-                  </span>
-                  <span className="label-mono text-[8px] text-board-ink/60 uppercase">Block</span>
+      {trainedBlocks.length > 0 && (
+        <section aria-label="Your blocks">
+          <h2 className="label-mono text-ink-2">Your blocks</h2>
+          <ul className="mt-4 space-y-3">
+            {trainedBlocks.map((c) => (
+              <li key={c.cycleId} className="flex items-center gap-5 border border-hairline bg-card p-5">
+                <span className="expanded text-2xl leading-none font-black text-ink">
+                  <span className="sr-only">Block </span>
+                  {c.blockIndex}
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-[15px] leading-snug font-semibold text-ink">{c.programName}</h3>
+                  <MetaLine
+                    className="mt-1 text-ink-2"
+                    items={[
+                      `${c.completedDays} ${c.completedDays === 1 ? "day" : "days"} done`,
+                      `From ${new Date(c.startedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`,
+                    ]}
+                  />
                 </div>
-                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3 p-3.5">
-                  <div>
-                    <h3 className="text-sm font-bold uppercase text-ink">
-                      {c.programSlug}
-                    </h3>
-                    <p className="label-mono mt-0.5 text-xs text-ink-2">
-                      {c.completedDays} days stamped · {new Date(c.startedAt).toLocaleDateString("en-GB")} – {new Date(c.lastAt).toLocaleDateString("en-GB")}
-                    </p>
-                  </div>
-                  <span className="label-mono border border-hairline bg-paper px-2 py-1 text-xs text-ink font-semibold flex items-center gap-1">
-                    <IconCheck size={12} className="text-signal" /> Validated
-                  </span>
-                </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
 
       {/* Workout History List */}
       <section aria-label="Completed workouts in current block">
-        <h2 className="label-mono text-ink-2">Workout History · Current Block</h2>
+        <h2 className="label-mono text-ink-2">Workouts in this block</h2>
         {completedCount === 0 ? (
-          <p className="label-mono mt-3 text-ink-2">
-            No sessions logged yet — today&apos;s workout is ready on the home screen
+          <p className="mt-3 text-sm text-ink-2">
+            Nothing here yet. Today&apos;s workout is on the Today page.
           </p>
         ) : (
           <ul className="mt-3 border-t border-hairline divide-y divide-hairline">
@@ -334,7 +311,7 @@ export function ProgressClient({
               return (
                 <li
                   key={idx}
-                  className="flex items-center justify-between gap-3 py-2.5 px-1 hover:bg-card transition-colors"
+                  className="flex items-center justify-between gap-4 py-4 hover:bg-card transition-colors"
                 >
                   <span className="tnum w-16 font-mono text-sm font-bold text-ink">
                     Day {idx + 1}
@@ -344,7 +321,7 @@ export function ProgressClient({
                   </span>
                   <Link
                     href={`/workout/${idx}`}
-                    className="label-mono inline-flex items-center gap-1 text-xs text-ink underline decoration-hairline hover:text-signal"
+                    className="label-mono inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-ink underline decoration-hairline hover:text-signal"
                   >
                     View Log <IconArrowRight size={11} />
                   </Link>

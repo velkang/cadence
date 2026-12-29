@@ -11,7 +11,7 @@ export default function AttributionPage() {
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-32">
         <header className="pb-5">
           <h1 className="expanded text-3xl font-extrabold uppercase tracking-tight">Attribution</h1>
-          <p className="label-mono mt-1 text-ink-2">Licenses and credits carried by this service</p>
+          <p className="label-mono mt-1 text-ink-2">Licences and credits</p>
         </header>
 
         <div className="space-y-5 border border-hairline bg-card p-5 text-[13px] leading-relaxed">
@@ -46,7 +46,7 @@ export default function AttributionPage() {
               >
                 Workout Guide
               </a>{" "}
-              library (302 exercises).
+              library (302 exercises). The labelled start and finish diagrams for dumbbell exercises were drawn for Cadence.
             </p>
           </section>
           <section>

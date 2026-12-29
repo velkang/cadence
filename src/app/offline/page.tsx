@@ -3,12 +3,21 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import {
+  IconArrowRight,
   IconBoard,
   IconLines,
   IconDining,
   IconTicket,
   IconIndex,
 } from '@/components/icons'
+
+const PAGES = [
+  { href: '/', label: 'Today', icon: IconBoard },
+  { href: '/programs', label: 'Programs', icon: IconLines },
+  { href: '/nutrition', label: 'Nutrition', icon: IconDining },
+  { href: '/progress', label: 'Progress', icon: IconTicket },
+  { href: '/library', label: 'Exercises', icon: IconIndex },
+]
 
 export default function OfflinePage() {
   const [checking, setChecking] = useState(false)
@@ -38,126 +47,42 @@ export default function OfflinePage() {
           </Link>
           <span className="label-mono flex items-center gap-1.5 text-signal font-bold">
             <span className="inline-block h-2 w-2 rounded-full bg-signal animate-pulse" />
-            Offline Mode
+            Offline
           </span>
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-8 pb-24">
-        {/* Solari Offline Station Panel */}
-        <div className="border border-hairline bg-board text-board-ink p-6 sm:p-8">
-          <div className="flex items-center justify-between border-b border-board-line pb-4">
-            <p className="label-mono text-amber">
-              STATION SIGNAL · DISPATCH NOTICE
-            </p>
-            <span className="label-mono tnum text-board-ink/60">CODE 503-OFF</span>
-          </div>
-
-          <div className="py-6">
-            <h1 className="expanded text-2xl sm:text-3xl font-extrabold tracking-tight text-board-ink uppercase">
-              No Network Signal
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-board-ink/70 max-w-prose">
-              Cadence is currently operating in offline mode. Previously viewed
-              workouts, programs, and exercise illustrations remain cached and
-              accessible on this device.
-            </p>
-          </div>
-
-          <div className="border-t border-board-line pt-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <button
-              type="button"
-              onClick={handleCheckConnection}
-              disabled={checking}
-              className="press-amber label-mono inline-flex items-center justify-center border border-amber bg-amber px-5 py-3 text-[12px] font-bold tracking-wider text-board uppercase cursor-pointer disabled:opacity-50"
-            >
-              {checking ? 'Testing Signal…' : 'Check Connection & Reload'}
-            </button>
-            <Link
-              href="/"
-              className="press label-mono inline-flex items-center justify-center border border-board-ink/20 bg-transparent px-5 py-3 text-[12px] font-bold tracking-wider text-board-ink uppercase hover:bg-board-ink/10"
-            >
-              Return to Today&apos;s Board
-            </Link>
-          </div>
-        </div>
-
-        {/* Cached Station Stops */}
-        <section className="mt-8">
-          <h2 className="label-mono text-ink-2 mb-3">Cached Station Stops</h2>
-          <div className="border border-hairline bg-card divide-y divide-hairline">
-            <Link
-              href="/"
-              className="press flex items-center justify-between p-4 hover:bg-paper transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <IconBoard size={18} className="text-signal" />
-                <span className="expanded text-base font-bold uppercase tracking-tight">
-                  Today&apos;s Departure
-                </span>
-              </div>
-              <span className="label-mono text-ink-2 text-[11px]">
-                Open Stop →
-              </span>
-            </Link>
-            <Link
-              href="/programs"
-              className="press flex items-center justify-between p-4 hover:bg-paper transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <IconLines size={18} className="text-ink" />
-                <span className="expanded text-base font-bold uppercase tracking-tight">
-                  Training Programs
-                </span>
-              </div>
-              <span className="label-mono text-ink-2 text-[11px]">
-                Open Stop →
-              </span>
-            </Link>
-            <Link
-              href="/nutrition"
-              className="press flex items-center justify-between p-4 hover:bg-paper transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <IconDining size={18} className="text-ink" />
-                <span className="expanded text-base font-bold uppercase tracking-tight">
-                  Nutrition Guide
-                </span>
-              </div>
-              <span className="label-mono text-ink-2 text-[11px]">
-                Open Stop →
-              </span>
-            </Link>
-            <Link
-              href="/progress"
-              className="press flex items-center justify-between p-4 hover:bg-paper transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <IconTicket size={18} className="text-ink" />
-                <span className="expanded text-base font-bold uppercase tracking-tight">
-                  Ticket Progress
-                </span>
-              </div>
-              <span className="label-mono text-ink-2 text-[11px]">
-                Open Stop →
-              </span>
-            </Link>
-            <Link
-              href="/library"
-              className="press flex items-center justify-between p-4 hover:bg-paper transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <IconIndex size={18} className="text-ink" />
-                <span className="expanded text-base font-bold uppercase tracking-tight">
-                  Exercise Library
-                </span>
-              </div>
-              <span className="label-mono text-ink-2 text-[11px]">
-                Open Stop →
-              </span>
-            </Link>
-          </div>
+        <section className="border border-hairline bg-board p-5 text-board-ink sm:p-8">
+          <h1 className="expanded text-[clamp(1.5rem,8vw,1.875rem)] leading-tight font-extrabold tracking-tight uppercase">
+            You&apos;re offline
+          </h1>
+          <p className="mt-3 max-w-prose text-sm leading-relaxed text-board-ink/70">
+            Pages you have already opened on this device may still work. Saving a workout needs a connection.
+          </p>
+          <button
+            type="button"
+            onClick={handleCheckConnection}
+            disabled={checking}
+            className="press-amber label-mono mt-6 min-h-12 w-full border border-amber bg-amber px-6 font-bold whitespace-nowrap text-board disabled:opacity-50 sm:w-auto"
+          >
+            {checking ? 'Checking…' : 'Try again'}
+          </button>
         </section>
+
+        <nav aria-label="Saved pages" className="mt-8 divide-y divide-hairline border border-hairline bg-card">
+          {PAGES.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              className="press flex min-h-14 items-center gap-4 px-5 text-[15px] font-semibold hover:bg-paper"
+            >
+              <Icon size={18} className="shrink-0" />
+              <span className="flex-1">{label}</span>
+              <IconArrowRight size={16} className="shrink-0 text-ink-2" />
+            </Link>
+          ))}
+        </nav>
       </main>
     </div>
   )

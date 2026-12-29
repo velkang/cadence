@@ -4,6 +4,7 @@ import { getState, mealsForToday, getActiveProgram, type ServiceState } from "@/
 import { CycleButton } from "@/components/cycle-button";
 import { resolveDay } from "@/lib/programs";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
+import { MetaLine } from "@/components/meta-line";
 import { Solari } from "@/components/solari";
 import { RouteStrip, type Stop } from "@/components/route-strip";
 import { WeightAdd } from "@/components/weight-add";
@@ -47,9 +48,9 @@ function WeightSparkline({ weights }: { weights: { kg: number; loggedAt: string 
 
 function BodyRecordBand({ state }: { state: ServiceState }) {
   return (
-    <section aria-label="Body record" className="band mt-6 pt-4">
+    <section aria-label="Body record" className="band mt-8 pt-6">
       <div className="flex items-baseline justify-between">
-        <h2 className="label-mono text-ink-2">Weight Tracking · Body Record</h2>
+        <h2 className="label-mono text-ink-2">Body weight</h2>
         <Link
           href="/progress"
           className="label-mono inline-flex items-center gap-1 text-ink underline decoration-hairline-strong underline-offset-4"
@@ -63,10 +64,13 @@ function BodyRecordBand({ state }: { state: ServiceState }) {
             {state.latestWeightKg != null ? state.latestWeightKg : "—"}
             <span className="ml-1 text-sm font-normal text-ink-2">kg</span>
           </p>
-          <p className="label-mono mt-1 text-ink-2">
-            {state.weights.length} {state.weights.length === 1 ? "entry" : "entries"} · height{" "}
-            {Math.round(state.profile!.heightCm)} cm
-          </p>
+          <MetaLine
+            className="mt-2 text-ink-2"
+            items={[
+              `${state.weights.length} ${state.weights.length === 1 ? "entry" : "entries"}`,
+              `Height ${Math.round(state.profile!.heightCm)} cm`,
+            ]}
+          />
           <WeightSparkline weights={state.weights} />
         </div>
         <WeightAdd latestKg={state.latestWeightKg} />
@@ -90,8 +94,8 @@ export default async function DashboardPage() {
               <h1 className="expanded text-2xl font-extrabold uppercase tracking-tight">
                 Choose Your Program
               </h1>
-              <p className="label-mono mt-1 text-ink-2">
-                Structured 28-day training blocks · Automated wave progression
+              <p className="mt-2 text-sm text-ink-2">
+                Each program runs in 28-day blocks that get harder week by week.
               </p>
             </div>
             <div className="p-5">
@@ -198,7 +202,7 @@ export default async function DashboardPage() {
     kind: d.kind,
     state: doneSet.has(d.day - 1) ? "done" : d.day - 1 === today.dayIndex ? "today" : "upcoming",
     focus: d.kind === "workout" ? d.focus : "Rest & Mobility",
-    note: d.kind === "rest" ? d.note : `${d.exercises.length} exercises · progressive wave`,
+    note: d.kind === "rest" ? d.note : `${d.exercises.length} exercises`,
   }));
   const meals = mealsForToday(program.slug, today.dayIndex);
   const mealSlots = meals
@@ -230,7 +234,7 @@ export default async function DashboardPage() {
                   Block Started
                 </p>
                 <p className="label-mono mt-0.5 text-ink-2">
-                  fresh wave · same program · history stays on file
+                  Same program. Your history is saved.
                 </p>
               </div>
               <Link
@@ -243,31 +247,29 @@ export default async function DashboardPage() {
           </section>
         )}
         <section aria-label="Training Block Header" className="pb-5">
-          <div className="flex items-end justify-between gap-4">
+          <MetaLine
+            className="text-ink-2"
+            items={[program.name, `Block ${state.block?.index ?? 1}`, `Week ${today.week}`]}
+          />
+          <div className="mt-3 flex items-end justify-between gap-4">
             <div>
-              <p className="label-mono text-ink-2">
-                {program.name} · block {state.block?.index ?? 1} · week {today.week} · day{" "}
-                {today.dayNumber} of {state.block?.totalDays ?? 28}
-              </p>
+              <p className="label-mono text-ink-2">Day</p>
               <Solari
                 value={String(today.dayNumber)}
                 className="expanded text-[clamp(4.5rem,20vw,9rem)] leading-[0.9] font-black tracking-tight"
               />
             </div>
-            <div className="pb-2 text-right">
-              <p className="label-mono text-ink-2">block target</p>
-              <p className="tnum font-mono text-sm font-semibold">
-                DAY {state.block?.totalDays ?? 28}
+            <div className="shrink-0 pb-2 text-right whitespace-nowrap">
+              <p className="tnum font-mono text-lg font-semibold">
+                {state.completedCount} / {state.block?.totalDays ?? 28}
               </p>
-              <p className="label-mono mt-1 text-ink-2">
-                {state.completedCount} completed
-              </p>
+              <p className="label-mono mt-1 text-ink-2">days done</p>
             </div>
           </div>
         </section>
 
         <section aria-label="Today's workout" className="border border-hairline bg-board text-board-ink">
-          <div className="flex items-center justify-between border-b border-board-line px-4 py-2.5">
+          <div className="flex items-center justify-between border-b border-board-line px-5 py-3">
             <h2 className="label-mono text-amber">Today&apos;s Plan</h2>
             <span className="label-mono text-board-ink/60">
               {day.kind === "rest"
@@ -278,24 +280,25 @@ export default async function DashboardPage() {
             </span>
           </div>
           {day.kind === "workout" ? (
-            <div className="flex items-center justify-between gap-4 px-4 py-4">
+            <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="condensed truncate text-2xl font-bold tracking-wide uppercase">
+                <p className="condensed text-3xl leading-tight font-bold tracking-wide uppercase">
                   {day.focus}
                 </p>
-                <p className="tnum label-mono mt-1 text-board-ink/70">
-                  {day.exercises.length} exercises · {today.duration} · progressive wave
-                </p>
+                <MetaLine
+                  className="tnum mt-2 text-board-ink/70"
+                  items={[`${day.exercises.length} exercises`, today.duration]}
+                />
               </div>
               <Link
                 href={`/workout/${today.dayIndex}`}
-                className="press-amber shrink-0 border border-amber bg-amber px-5 py-3 font-mono text-sm font-bold tracking-[0.12em] text-board uppercase"
+                className="press-amber shrink-0 border border-amber bg-amber px-6 py-4 text-center font-mono text-sm font-bold tracking-[0.12em] text-board uppercase"
               >
                 Start Workout
               </Link>
             </div>
           ) : (
-            <div className="flex items-start gap-4 px-4 py-4">
+            <div className="flex items-start gap-4 p-5">
               <span className="mt-1 text-amber">
                 <IconWrench size={22} />
               </span>
@@ -315,20 +318,20 @@ export default async function DashboardPage() {
           )}
         </section>
 
-        <section aria-label="Block overview" className="band mt-6 pt-4">
-          <div className="flex items-baseline justify-between">
-            <h2 className="label-mono text-ink-2">28-Day Plan · Block Progress</h2>
-            <p className="label-mono text-ink-2">
-              <span className="font-semibold text-signal">●</span> Today ·{" "}
-              <span className="text-ink-2">R</span> Rest Day
+        <section aria-label="Block overview" className="band mt-8 pt-6">
+          <div className="mb-3 flex items-baseline justify-between gap-4">
+            <h2 className="label-mono whitespace-nowrap text-ink-2">28-day plan</h2>
+            <p className="label-mono whitespace-nowrap text-ink-2">
+              <span className="font-semibold text-signal">●</span> Today
+              <span className="ml-4">R</span> Rest
             </p>
           </div>
           <RouteStrip stops={stops} />
         </section>
 
-        <section aria-label="Nutrition plan" className="band mt-6 pt-4">
+        <section aria-label="Nutrition plan" className="band mt-8 pt-6">
           <div className="flex items-baseline justify-between">
-            <h2 className="label-mono text-ink-2">Nutrition · Today&apos;s Fuel</h2>
+            <h2 className="label-mono text-ink-2">Today&apos;s meals</h2>
             <Link
               href="/nutrition"
               className="label-mono inline-flex items-center gap-1 text-ink underline decoration-hairline-strong underline-offset-4"
@@ -340,20 +343,17 @@ export default async function DashboardPage() {
             {mealList.map(({ slot, meal }) => (
               <li
                 key={slot}
-                className="flex items-center justify-between gap-3 border-b border-hairline py-2.5"
+                className="border-b border-hairline py-4"
               >
-                <span className="label-mono w-20 shrink-0 text-ink-2">{slot}</span>
-                <span className="min-w-0 flex-1 text-[13px] leading-snug font-medium text-ink">
-                  {meal.name}
-                  {meal.veg && (
-                    <span className="ml-2 font-mono text-[10px] text-ink-2 border border-hairline px-1 rounded-[2px]">
-                      veg
-                    </span>
-                  )}
-                </span>
-                <span className="tnum shrink-0 font-mono text-[11px] text-ink-2">
-                  <span className="font-semibold text-ink">{meal.protein}g</span> P · {meal.carbs}g C
-                </span>
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="label-mono text-ink-2">
+                    {slot === "recovery" ? "Snack" : slot}
+                  </span>
+                  <span className="tnum font-mono text-xs whitespace-nowrap text-ink-2">
+                    <span className="font-semibold text-ink">{meal.protein} g</span> protein
+                  </span>
+                </div>
+                <p className="mt-1 text-[15px] leading-snug font-medium text-ink">{meal.name}</p>
               </li>
             ))}
           </ul>
@@ -361,12 +361,12 @@ export default async function DashboardPage() {
 
         <BodyRecordBand state={state} />
 
-        <p className="label-mono mt-8 text-center text-ink-2">
-          Illustrations{" "}
+        <p className="mt-10 text-center text-xs text-ink-2">
+          Exercise artwork{" "}
           <Link href="/attribution" className="underline decoration-hairline-strong underline-offset-4">
             CC BY-SA 4.0
           </Link>{" "}
-          · Everkinetic / Bryl Lim
+          by Everkinetic and Bryl Lim
         </p>
       </main>
       <PlatformNav />

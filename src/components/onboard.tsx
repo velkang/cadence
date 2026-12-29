@@ -77,7 +77,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
                   if (chosen && !tierMeets(t.value, chosen.minTier)) setSlug(null);
                 }}
                 aria-pressed={active}
-                className={`press flex flex-col items-start gap-1 bg-card p-4 text-left ${
+                className={`press flex flex-col items-start gap-1 bg-card p-5 text-left ${
                   active ? "!bg-ink !text-paper" : "text-ink"
                 }`}
               >
@@ -107,7 +107,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
                 type="button"
                 onClick={() => setSlug(p.slug)}
                 aria-pressed={active}
-                className={`press flex flex-col items-start gap-1 bg-card p-4 text-left ${
+                className={`press flex flex-col items-start gap-1 bg-card p-5 text-left ${
                   active ? "!bg-ink !text-paper" : "text-ink"
                 }`}
               >
@@ -116,7 +116,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
                   {active && <IconCheck size={16} />}
                 </span>
                 <span className={`label-mono ${active ? "text-paper/70" : "text-ink-2"}`}>
-                  {p.line} · {p.trainDays} workouts · {p.restDays} rest
+                  {p.line}, {p.trainDays} workouts
                 </span>
                 <span className={`mt-1 text-[13px] leading-snug ${active ? "text-paper/85" : "text-ink-2"}`}>
                   {p.tagline}
@@ -206,7 +206,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
         disabled={pending}
         className="press w-full border border-ink bg-signal px-5 py-4 text-center font-mono text-sm font-semibold tracking-[0.09em] text-paper uppercase disabled:opacity-60"
       >
-        {pending ? "Saving…" : "Start Program — Block 1"}
+        {pending ? "Saving…" : "Start program"}
       </button>
     </div>
   );

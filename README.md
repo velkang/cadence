@@ -78,11 +78,16 @@ pnpm test   # set MONGODB_URI to include integration tests
   boards immediately — fresh cast, shifted rep waves, same line. A boarding-pass
   banner marks every block start; full history stays on file at Tickets. Each line
   counts its own blocks; switching lines and back resumes where that line left off.
-- **Meals follow the day's service**: the dining car picks from a curated menu
-  filtered by training focus, with an adaptive no-repeat window (up to five days
-  per slot where the pool allows), a re-roll button, veg and prep-time tags, and
-  a plate-math guide scaled from your latest weight (protein 1.6–2.0 g/kg,
-  carbs banded by session type). Guidance only — never goal or target framing.
+- **Meals follow the day's service**: 49 everyday Nigerian meals in `src/lib/menu.ts`,
+  chosen from published surveys of what Nigerian adults eat. Macros are added up from
+  portions and per-100 g values in `src/lib/foods.ts`, where every food names its
+  source. Heavy sessions skip the light meals and rest days skip the heavy ones, lunch
+  and dinner avoid sharing a staple, and a no-repeat window covers up to five days. The
+  plate guide scales from your latest weight (protein 1.6–2.0 g/kg, carbs banded by
+  session type). Guidance only — never goal or target framing.
+- **Dumbbell diagrams**: every exercise that needs only dumbbells has start and finish
+  poses in `src/lib/diagrams`. A pose places hips, hands and feet; `rig.ts` works out
+  elbows and knees, and `motion.ts` moves the figure between the two poses.
 - Days are workouts (muscle focus + 4–7 prescribed exercises with sets/reps/durations)
   or rest. Progression is server-enforced: only the active cycle's current day can be
   completed; submitted exercises must match that day's prescription; planned sets are

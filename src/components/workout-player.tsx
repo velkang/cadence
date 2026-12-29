@@ -2,7 +2,11 @@
 
 import { useEffect, useState, useTransition, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { getDiagram } from "@/lib/diagrams";
+import { ExerciseDiagram } from "./exercise-diagram";
 import { ExerciseFigure } from "./exercise-figure";
+import { MetaLine } from "./meta-line";
+import { RestTimer } from "./rest-timer";
 import {
   IconPause,
   IconPlay,
@@ -79,6 +83,7 @@ export function WorkoutPlayer({
 
   const currentWarmup = warmups[warmupIdx];
   const ex = exercises[exIdx];
+  const hasDiagram = getDiagram(ex?.slug ?? "") !== undefined;
   const completed = done[ex?.slug] ?? 0;
   const setsRemaining = completed < (ex?.sets ?? 0);
   const restActive = rest != null;
@@ -251,18 +256,16 @@ export function WorkoutPlayer({
   if (phase === "warmup" && currentWarmup) {
     return (
       <div className="space-y-5">
-        <div className="flex items-baseline justify-between">
-          <div>
-            <span className="label-mono text-ink-2">Pre-Workout Mobility</span>
-            <p className="text-sm font-semibold text-ink">
-              Day {dayNumber} · {focus}
-            </p>
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="label-mono text-ink-2">Day {dayNumber} warm-up</p>
+            <p className="text-lg leading-snug font-semibold text-ink">{focus}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-4">
             <button
               type="button"
               onClick={toggleSound}
-              className="press flex h-7 w-7 items-center justify-center border border-hairline bg-card text-ink"
+              className="press flex h-10 w-10 shrink-0 items-center justify-center border border-hairline bg-card text-ink"
               aria-label={soundOn ? "Mute audio cues" : "Unmute audio cues"}
             >
               {soundOn ? <IconVolume size={14} /> : <IconVolumeMute size={14} />}
@@ -270,9 +273,9 @@ export function WorkoutPlayer({
             <button
               type="button"
               onClick={() => setPhase("workout")}
-              className="label-mono text-ink underline decoration-hairline-strong underline-offset-4 hover:text-ink/70"
+              className="label-mono py-2 whitespace-nowrap text-ink underline decoration-hairline-strong underline-offset-4 hover:text-ink/70"
             >
-              Skip to workout →
+              Skip
             </button>
           </div>
         </div>
@@ -282,36 +285,34 @@ export function WorkoutPlayer({
           className="border border-hairline bg-card"
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-hairline px-4 py-2.5">
-            <span className="label-mono flex items-center gap-1.5 text-ink">
+          <div className="flex items-center justify-between gap-4 border-b border-hairline px-5 py-3">
+            <span className="label-mono flex items-center gap-2 whitespace-nowrap text-ink">
               <IconActivity size={14} className="text-ink-2" />
-              {currentWarmup.category} · {currentWarmup.target}
+              {currentWarmup.category}
             </span>
-            <span className="label-mono text-[10px] text-ink-2">
-              Drill {warmupIdx + 1} of {warmups.length}
+            <span className="label-mono whitespace-nowrap text-ink-2">
+              {warmupIdx + 1} of {warmups.length}
             </span>
           </div>
 
           {/* Drill Details */}
           <div className="p-5">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 className="text-xl font-bold tracking-tight text-ink">
-                {currentWarmup.name}
-              </h2>
-              <span className="tnum font-mono text-xs font-semibold text-ink-2">
-                {currentWarmup.seconds}s flow
-              </span>
-            </div>
+            <h2 className="text-xl leading-tight font-bold tracking-tight text-ink">
+              {currentWarmup.name}
+            </h2>
+            <p className="mt-1.5 text-sm text-ink-2">
+              {currentWarmup.target}, {currentWarmup.seconds} seconds
+            </p>
 
             {/* How to perform (Cues) */}
-            <div className="mt-4 space-y-2">
-              <p className="label-mono text-[11px] text-ink-2 uppercase tracking-wide">
+            <div className="mt-6 space-y-3">
+              <p className="label-mono text-ink-2">
                 How to perform
               </p>
-              <ul className="space-y-2 text-[13px] leading-snug">
+              <ul className="space-y-3 text-sm leading-relaxed">
                 {currentWarmup.cues.map((cue, idx) => (
                   <li key={idx} className="flex items-start gap-2.5 text-ink">
-                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-hairline-strong font-mono text-[10px] font-bold text-ink">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-hairline-strong font-mono text-[11px] font-bold text-ink">
                       {idx + 1}
                     </span>
                     <span>{cue}</span>
@@ -321,12 +322,12 @@ export function WorkoutPlayer({
             </div>
 
             {/* Biomechanical Benefit */}
-            <div className="mt-4 border-t border-hairline pt-3">
-              <div className="flex items-start gap-2.5 border border-hairline bg-paper/60 p-3">
+            <div className="mt-6">
+              <div className="flex items-start gap-3 border border-hairline bg-paper/60 p-4">
                 <span className="mt-0.5 shrink-0 text-ink-2">
                   <IconFlame size={15} />
                 </span>
-                <p className="text-xs leading-snug text-ink-2">
+                <p className="text-[13px] leading-relaxed text-ink-2">
                   <strong className="font-semibold text-ink">
                     Why this works:{" "}
                   </strong>
@@ -337,21 +338,21 @@ export function WorkoutPlayer({
           </div>
 
           {/* Countdown Timer */}
-          <div className="border-t border-hairline bg-board p-4 text-board-ink">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+          <div className="border-t border-hairline bg-board p-5 text-board-ink">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
                 <span className="text-amber">
                   <IconClock size={22} />
                 </span>
-                <span className="tnum font-mono text-3xl font-bold text-amber">
+                <span className="tnum font-mono text-4xl leading-none font-bold text-amber">
                   {fmt(warmupTimer)}
                 </span>
               </div>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-[2fr_1fr_1fr] gap-2">
                 <button
                   type="button"
                   onClick={() => setWarmupRunning((r) => !r)}
-                  className="press-amber label-mono border border-amber bg-amber px-4 py-2 font-mono font-bold uppercase text-board"
+                  className="press-amber label-mono min-h-11 border border-amber bg-amber px-4 font-bold whitespace-nowrap text-board"
                 >
                   {warmupRunning
                     ? "Pause"
@@ -362,14 +363,14 @@ export function WorkoutPlayer({
                 <button
                   type="button"
                   onClick={() => setWarmupTimer((t) => t + 15)}
-                  className="press-amber label-mono border border-board-line px-3 py-2 text-board-ink"
+                  className="press-amber label-mono min-h-11 border border-board-line px-3 whitespace-nowrap text-board-ink"
                 >
                   +15s
                 </button>
                 <button
                   type="button"
                   onClick={() => setWarmupTimer(currentWarmup.seconds)}
-                  className="press-amber label-mono border border-board-line px-3 py-2 text-board-ink"
+                  className="press-amber label-mono min-h-11 border border-board-line px-3 whitespace-nowrap text-board-ink"
                 >
                   Reset
                 </button>
@@ -378,7 +379,7 @@ export function WorkoutPlayer({
           </div>
 
           {/* Warmup Stepper Controls */}
-          <div className="flex flex-col gap-3 border-t border-hairline p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-5 border-t border-hairline p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex gap-1.5" aria-label="Warmup progress">
               {warmups.map((w, i) => (
                 <button
@@ -397,22 +398,22 @@ export function WorkoutPlayer({
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex">
               {warmupIdx < warmups.length - 1 ? (
                 <button
                   type="button"
                   onClick={() => selectWarmup(warmupIdx + 1)}
-                  className="press label-mono border border-hairline-strong bg-card px-4 py-3 text-ink hover:bg-hairline/10"
+                  className="press label-mono min-h-12 border border-hairline-strong bg-card px-4 whitespace-nowrap text-ink hover:bg-hairline/10"
                 >
-                  Next drill →
+                  Next drill
                 </button>
               ) : null}
               <button
                 type="button"
                 onClick={() => setPhase("workout")}
-                className="press label-mono flex-1 border border-ink bg-ink px-5 py-3 font-mono font-bold uppercase tracking-[0.09em] text-paper hover:bg-ink/90 sm:flex-initial"
+                className="press label-mono min-h-12 border border-ink bg-ink px-4 font-bold whitespace-nowrap text-paper only:col-span-2 hover:bg-ink/90"
               >
-                Start Workout →
+                Start workout
               </button>
             </div>
           </div>
@@ -424,20 +425,19 @@ export function WorkoutPlayer({
   // ==================== PHASE 2: MAIN RESISTANCE WORKOUT ====================
   return (
     <div className="space-y-5">
-      <div className="flex items-baseline justify-between">
-        <div>
-          <p className="label-mono text-ink-2">
-            Day {dayNumber} · {focus}
-          </p>
-          <p className="tnum text-xs text-ink-2">
-            Exercise {exIdx + 1} of {exercises.length}
-          </p>
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <MetaLine
+            className="tnum text-ink-2"
+            items={[`Day ${dayNumber}`, `Exercise ${exIdx + 1} of ${exercises.length}`]}
+          />
+          <p className="text-lg leading-snug font-semibold text-ink">{focus}</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-4">
           <button
             type="button"
             onClick={toggleSound}
-            className="press flex h-7 w-7 items-center justify-center border border-hairline bg-card text-ink"
+            className="press flex h-10 w-10 shrink-0 items-center justify-center border border-hairline bg-card text-ink"
             aria-label={soundOn ? "Mute audio cues" : "Unmute audio cues"}
           >
             {soundOn ? <IconVolume size={14} /> : <IconVolumeMute size={14} />}
@@ -446,7 +446,7 @@ export function WorkoutPlayer({
             <button
               type="button"
               onClick={() => setPhase("warmup")}
-              className="label-mono text-ink underline decoration-hairline-strong underline-offset-4 hover:text-ink/70"
+              className="label-mono py-2 whitespace-nowrap text-ink underline decoration-hairline-strong underline-offset-4 hover:text-ink/70"
             >
               Warmup
             </button>
@@ -458,13 +458,12 @@ export function WorkoutPlayer({
         aria-label="Current exercise"
         className="border border-hairline bg-card"
       >
-        <div className="flex items-center justify-between border-b border-hairline px-4 py-2">
-          <span className="label-mono text-ink-2">{ex?.equipment}</span>
+        <div className="flex items-center justify-between gap-4 border-b border-hairline px-5 py-3">
+          <span className="label-mono whitespace-nowrap text-ink-2">{ex?.equipment}</span>
           
           {/* Frame Stepper / Scrubber Controls */}
-          {hasIllustration(ex?.slug ?? "") && <div className="flex items-center gap-1">
-            <span className="label-mono mr-1 text-[10px] text-ink-2">Frame:</span>
-            {([1, 2, 3] as const).map((f) => (
+          {!hasDiagram && hasIllustration(ex?.slug ?? "") && <div className="flex items-center gap-1">
+                        {([1, 2, 3] as const).map((f) => (
               <button
                 key={f}
                 type="button"
@@ -472,7 +471,7 @@ export function WorkoutPlayer({
                   setActiveFrame(f);
                   setCycling(false);
                 }}
-                className={`press flex h-6 w-6 items-center justify-center font-mono text-[11px] border transition-colors ${
+                className={`press flex h-9 w-9 items-center justify-center font-mono text-xs border transition-colors ${
                   activeFrame === f && !cycling
                     ? "border-ink bg-ink text-paper"
                     : "border-hairline bg-card text-ink-2 hover:border-hairline-strong"
@@ -489,16 +488,16 @@ export function WorkoutPlayer({
               }}
               aria-pressed={cycling}
               aria-label={cycling ? "Pause cycling" : "Auto play frames"}
-              className="press ml-1 flex h-6 items-center gap-1 border border-hairline px-2 text-ink-2 hover:text-ink"
+              className="press ml-1 flex h-9 items-center gap-1.5 border border-hairline px-3 text-ink-2 hover:text-ink"
             >
               {cycling ? <IconPause size={10} /> : <IconPlay size={10} />}
-              <span className="label-mono text-[10px]">Auto</span>
+              <span className="label-mono">Auto</span>
             </button>
           </div>}
         </div>
 
-        <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-          <div className="flex justify-center">
+        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center">
+          {!hasDiagram && <div className="flex justify-center">
             <ExerciseFigure
               slug={ex?.slug ?? ""}
               name={ex?.name ?? ""}
@@ -506,49 +505,55 @@ export function WorkoutPlayer({
               cycling={cycling}
               activeFrame={activeFrame}
             />
-          </div>
+          </div>}
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg leading-tight font-bold text-ink">{ex?.name}</h2>
+            <h2 className="text-xl leading-tight font-bold text-ink">{ex?.name}</h2>
             <p className="label-mono mt-1 text-ink-2">{ex?.muscle}</p>
-            <p className="tnum mt-2 font-mono text-2xl font-semibold text-ink">
+            <p className="tnum mt-3 font-mono text-3xl font-semibold whitespace-nowrap text-ink">
               {ex?.seconds
                 ? `${ex.sets} × ${ex.seconds}s`
                 : `${ex?.sets} × ${ex?.reps ?? 10}`}
               {ex?.perSide && <span className="label-mono ml-2 text-ink-2">per side</span>}
             </p>
-            {ex?.description && (
-              <p className="mt-2.5 border-t border-hairline pt-2.5 text-[13px] leading-snug text-ink-2">
+            {!hasDiagram && ex?.description && (
+              <p className="mt-4 border-t border-hairline pt-4 text-sm leading-relaxed text-ink-2">
                 {ex.description}
               </p>
             )}
           </div>
         </div>
 
+        {hasDiagram && (
+          <div className="px-5 pb-6">
+            <ExerciseDiagram slug={ex.slug} name={ex.name} />
+          </div>
+        )}
+
         {/* Optional Weight & Rep Logging Section */}
-        <div className="border-t border-hairline px-4 py-3 bg-paper/30">
-          <div className="flex items-center justify-between">
+        <div className="border-t border-hairline bg-paper/30 px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             {setsRemaining && (
               <button
                 type="button"
                 onClick={() => setShowLogSheet((s) => !s)}
-                className="label-mono inline-flex items-center gap-1 text-ink-2 underline decoration-hairline hover:text-ink"
+                className="label-mono inline-flex min-h-8 items-center gap-2 whitespace-nowrap text-ink-2 underline decoration-hairline underline-offset-4 hover:text-ink"
               >
                 <IconPlus size={12} />
-                {showLogSheet ? "Hide set load log" : "Log load / weight (optional)"}
+                {showLogSheet ? "Hide weight entry" : "Log weight (optional)"}
               </button>
             )}
             {(setDetails[ex?.slug ?? ""] ?? []).length > 0 && (
-              <span className="label-mono text-[11px] text-ink">
+              <span className="tnum font-mono text-xs text-ink">
                 Logged: {(setDetails[ex?.slug ?? ""] ?? []).map(formatSetLog).join(" · ")}
               </span>
             )}
           </div>
 
           {showLogSheet && setsRemaining && (
-            <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-hairline pt-3">
-              <div className="flex items-center gap-2">
-                <label htmlFor="set-weight" className="label-mono text-[11px] text-ink-2">
-                  Set {completed + 1} weight:
+            <div className="mt-4 grid grid-cols-2 gap-4 border-t border-hairline pt-4">
+              <div className="space-y-2">
+                <label htmlFor="set-weight" className="label-mono block text-ink-2">
+                  Set {completed + 1} weight
                 </label>
                 <div className="flex items-stretch border border-hairline-strong bg-card">
                   <input
@@ -557,17 +562,17 @@ export function WorkoutPlayer({
                     value={currentKg}
                     onChange={(e) => setCurrentKg(e.target.value)}
                     placeholder="—"
-                    className="tnum w-16 bg-transparent px-2 py-1 font-mono text-sm"
+                    className="tnum min-h-11 w-full min-w-0 bg-transparent px-3 font-mono"
                   />
-                  <span className="flex items-center border-l border-hairline px-1.5 font-mono text-xs text-ink-2">
+                  <span className="flex items-center border-l border-hairline px-3 font-mono text-sm text-ink-2">
                     kg
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <label htmlFor="set-reps" className="label-mono text-[11px] text-ink-2">
-                  Reps:
+              <div className="space-y-2">
+                <label htmlFor="set-reps" className="label-mono block text-ink-2">
+                  Reps
                 </label>
                 <input
                   id="set-reps"
@@ -575,11 +580,11 @@ export function WorkoutPlayer({
                   value={currentReps}
                   onChange={(e) => setCurrentReps(e.target.value)}
                   placeholder={ex?.reps ? String(ex.reps) : "—"}
-                  className="tnum w-16 border border-hairline-strong bg-card px-2 py-1 font-mono text-sm"
+                  className="tnum min-h-11 w-full min-w-0 border border-hairline-strong bg-card px-3 font-mono"
                 />
               </div>
               {entryError && (
-                <p role="alert" className="w-full font-mono text-xs text-signal">
+                <p role="alert" className="col-span-2 font-mono text-xs text-signal">
                   {entryError}
                 </p>
               )}
@@ -588,18 +593,18 @@ export function WorkoutPlayer({
         </div>
 
         {/* Sets Progress Bar & Action */}
-        <div className="space-y-3 border-t border-hairline p-4">
-          <div className="flex items-center justify-between">
-            <span className="label-mono text-ink-2">Sets progress</span>
+        <div className="space-y-4 border-t border-hairline p-5">
+          <div className="flex items-center justify-between gap-4">
+            <span className="label-mono text-ink-2">Sets</span>
             <div className="flex items-center gap-3">
               <span className="tnum font-mono text-xs font-semibold text-ink">
-                {completed} of {ex?.sets} completed
+                {completed} of {ex?.sets} done
               </span>
               {completed > 0 && (
                 <button
                   type="button"
                   onClick={resetSets}
-                  className="label-mono text-[10px] text-ink-2 underline decoration-hairline hover:text-ink"
+                  className="label-mono text-ink-2 underline decoration-hairline hover:text-ink"
                 >
                   Reset
                 </button>
@@ -636,10 +641,13 @@ export function WorkoutPlayer({
           <button
             type="button"
             onClick={landSet}
-            className="press w-full border border-ink bg-ink py-3.5 px-4 font-mono text-sm font-bold uppercase tracking-[0.09em] text-paper hover:bg-ink/90 active:scale-[0.99] transition-all"
+            className="press w-full border border-ink bg-ink min-h-13 px-4 font-mono text-sm font-bold uppercase tracking-[0.06em] text-paper hover:bg-ink/90 active:scale-[0.99] transition-all"
           >
             {completed < (ex?.sets ?? 1) ? (
-              `Landed Set ${completed + 1} (Space)`
+              <>
+                Finish set {completed + 1}
+                <span className="ml-2 hidden font-normal opacity-70 sm:inline">Space</span>
+              </>
             ) : exIdx < exercises.length - 1 ? (
               <span className="inline-flex items-center justify-center gap-1.5">
                 Next exercise <IconArrowRight size={13} />
@@ -651,65 +659,13 @@ export function WorkoutPlayer({
         </div>
       </section>
 
-      {/* Upgraded Rest Timer Section with Quick Adjust Controls */}
       {rest != null && (
-        <section
-          aria-label="Rest timer"
-          aria-live="polite"
-          className="border border-hairline bg-board p-4 text-board-ink"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="text-amber">
-                <IconClock size={24} />
-              </span>
-              <div>
-                <p className="label-mono text-[10px] text-amber">Rest Countdown</p>
-                <span className="tnum font-mono text-3xl font-bold text-amber">
-                  {fmt(rest)}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setRest((r) => Math.max(0, (r ?? 0) - 15))}
-                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-board-ink hover:bg-board-ink/10"
-              >
-                -15s
-              </button>
-              <button
-                type="button"
-                onClick={() => setRest((r) => (r ?? 0) + 15)}
-                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-board-ink hover:bg-board-ink/10"
-              >
-                +15s
-              </button>
-              <button
-                type="button"
-                onClick={() => setRest(60)}
-                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-board-ink hover:bg-board-ink/10"
-              >
-                60s
-              </button>
-              <button
-                type="button"
-                onClick={() => setRest(90)}
-                className="press-amber label-mono border border-board-line bg-board px-2.5 py-1.5 text-xs text-board-ink hover:bg-board-ink/10"
-              >
-                90s
-              </button>
-              <button
-                type="button"
-                onClick={() => setRest(null)}
-                className="press-amber label-mono border border-board-line bg-board px-3 py-1.5 text-xs font-bold text-amber hover:bg-amber/10"
-              >
-                Skip
-              </button>
-            </div>
-          </div>
-        </section>
+        <RestTimer
+          display={fmt(rest)}
+          onAdjust={(seconds) => setRest((r) => Math.max(0, (r ?? 0) + seconds))}
+          onSet={setRest}
+          onSkip={() => setRest(null)}
+        />
       )}
 
       {/* Exercise Navigation Footer */}
@@ -721,20 +677,20 @@ export function WorkoutPlayer({
           type="button"
           onClick={() => goToExercise(Math.max(0, exIdx - 1))}
           disabled={exIdx === 0}
-          className="press label-mono border border-hairline-strong bg-card px-4 py-3 text-ink disabled:opacity-40 hover:bg-hairline/10"
+          className="press label-mono min-h-11 border border-hairline-strong bg-card px-4 text-ink disabled:opacity-40 hover:bg-hairline/10"
         >
           Back
         </button>
-        <div className="flex items-center gap-1.5" aria-hidden>
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5" aria-hidden>
           {exercises.map((e, i) => (
             <span
               key={e.slug}
               className={`h-1.5 transition-all ${
                 i === exIdx
-                  ? "w-5 bg-ink"
+                  ? "w-5 shrink-0 bg-ink"
                   : (done[e.slug] ?? 0) >= e.sets
-                    ? "w-3 bg-ink/40"
-                    : "w-3 bg-hairline-strong"
+                    ? "max-w-3 flex-1 bg-ink/40"
+                    : "max-w-3 flex-1 bg-hairline-strong"
               }`}
             />
           ))}
@@ -743,7 +699,7 @@ export function WorkoutPlayer({
           <button
             type="button"
             onClick={() => goToExercise(Math.min(exercises.length - 1, exIdx + 1))}
-            className="press label-mono inline-flex items-center gap-1.5 border border-hairline-strong bg-card px-4 py-3 text-ink hover:bg-hairline/10"
+            className="press label-mono inline-flex min-h-11 items-center gap-1.5 border border-hairline-strong bg-card px-4 text-ink hover:bg-hairline/10"
           >
             Next <IconArrowRight size={13} />
           </button>
@@ -752,9 +708,9 @@ export function WorkoutPlayer({
             type="button"
             onClick={finish}
             disabled={pending}
-            className="press label-mono border border-ink bg-ink text-paper px-4 py-3 hover:bg-ink/90 disabled:opacity-60"
+            className="press label-mono min-h-11 whitespace-nowrap border border-ink bg-ink text-paper px-4 hover:bg-ink/90 disabled:opacity-60"
           >
-            {pending ? "Saving…" : "Complete Workout"}
+            {pending ? "Saving…" : "Finish"}
           </button>
         )}
       </nav>

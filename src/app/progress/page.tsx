@@ -52,11 +52,10 @@ export default async function ProgressPage() {
 
   const cycles = progress.cycles.map((c) => ({
     cycleId: c.cycleId,
-    programSlug: c.programSlug,
+    programName: getProgram(c.programSlug)?.name ?? c.programSlug,
     blockIndex: c.blockIndex,
     completedDays: c.completedDays,
     startedAt: typeof c.startedAt === "string" ? c.startedAt : new Date(c.startedAt).toISOString(),
-    lastAt: typeof c.lastAt === "string" ? c.lastAt : new Date(c.lastAt).toISOString(),
   }));
 
   return (

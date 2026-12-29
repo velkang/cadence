@@ -2,8 +2,10 @@
 
 import { useState, useMemo } from "react";
 import { hasIllustration } from "@/lib/catalog";
+import { getDiagram } from "@/lib/diagrams";
+import { ExerciseDiagram } from "./exercise-diagram";
 import { ExerciseFigure } from "./exercise-figure";
-import { IconSearch, IconPause, IconPlay } from "./icons";
+import { IconArrowRight, IconSearch, IconPause, IconPlay } from "./icons";
 
 export type LibraryExercise = {
   id: string;
@@ -87,12 +89,10 @@ export function LibraryClient({
     <div className="space-y-6">
       {/* Header */}
       <header className="pb-2">
-        <h1 className="expanded text-3xl font-extrabold uppercase tracking-tight text-ink">
+        <h1 className="expanded text-[clamp(1.5rem,8vw,1.875rem)] leading-tight font-extrabold uppercase tracking-tight text-ink">
           Exercise Index
         </h1>
-        <p className="label-mono mt-1 text-ink-2">
-          {exercises.length} illustrated movements across the network
-        </p>
+        <p className="mt-2 text-sm text-ink-2">{exercises.length} exercises with pictures and form cues.</p>
       </header>
 
       {/* Search Bar */}
@@ -104,9 +104,9 @@ export function LibraryClient({
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Instant search by exercise name, muscle, or equipment..."
+          placeholder="Search exercises"
           aria-label="Search exercises"
-          className="min-w-0 flex-1 bg-card px-3 py-2.5 text-base md:text-sm text-ink placeholder:text-ink-2 focus:outline-none"
+          className="min-w-0 flex-1 bg-card px-3 py-3 text-base md:text-sm text-ink placeholder:text-ink-2 focus:outline-none"
         />
         {query && (
           <button
@@ -120,9 +120,9 @@ export function LibraryClient({
       </div>
 
       {/* Muscle Group Chips */}
-      <div className="space-y-2">
-        <span className="label-mono text-ink-2">Muscle Group:</span>
-        <div className="flex flex-wrap gap-1.5">
+      <div className="space-y-3">
+        <span className="label-mono block text-ink-2">Muscle</span>
+        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
           {MUSCLE_GROUPS.map((m) => {
             const isSelected = selectedMuscle === m;
             return (
@@ -130,7 +130,7 @@ export function LibraryClient({
                 key={m}
                 type="button"
                 onClick={() => setSelectedMuscle(m)}
-                className={`press label-mono border px-2.5 py-1 text-xs transition-colors ${
+                className={`press label-mono min-h-10 shrink-0 border px-3.5 whitespace-nowrap transition-colors ${
                   isSelected
                     ? "border-ink bg-ink text-paper"
                     : "border-hairline bg-card text-ink-2 hover:border-hairline-strong hover:text-ink"
@@ -144,9 +144,9 @@ export function LibraryClient({
       </div>
 
       {/* Equipment Chips */}
-      <div className="space-y-2">
-        <span className="label-mono text-ink-2">Equipment:</span>
-        <div className="flex flex-wrap gap-1.5">
+      <div className="space-y-3">
+        <span className="label-mono block text-ink-2">Equipment</span>
+        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
           {EQUIPMENT_LIST.map((eq) => {
             const isSelected = selectedEquipment === eq;
             return (
@@ -154,7 +154,7 @@ export function LibraryClient({
                 key={eq}
                 type="button"
                 onClick={() => setSelectedEquipment(eq)}
-                className={`press label-mono border px-2.5 py-1 text-xs transition-colors ${
+                className={`press label-mono min-h-10 shrink-0 border px-3.5 whitespace-nowrap transition-colors ${
                   isSelected
                     ? "border-ink bg-ink text-paper"
                     : "border-hairline bg-card text-ink-2 hover:border-hairline-strong hover:text-ink"
@@ -168,7 +168,7 @@ export function LibraryClient({
       </div>
 
       {/* Results Count */}
-      <div className="flex items-baseline justify-between border-t border-hairline pt-3">
+      <div className="flex items-baseline justify-between border-t border-hairline pt-5">
         <p className="tnum label-mono text-ink-2">
           {filtered.length} {filtered.length === 1 ? "movement" : "movements"} found
         </p>
@@ -196,20 +196,19 @@ export function LibraryClient({
             <button
               type="button"
               onClick={() => openExercise(e)}
-              className="group flex w-full items-center gap-4 py-3 text-left transition-colors hover:bg-card px-2"
+              className="group flex w-full items-center gap-4 py-4 text-left transition-colors hover:bg-card"
             >
               <ExerciseFigure slug={e.slug} name={e.name} size={56} cycling={false} />
               <div className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-ink group-hover:text-signal transition-colors">
+                <span className="block text-[15px] leading-snug font-semibold text-ink group-hover:text-signal transition-colors">
                   {e.name}
                 </span>
-                <span className="label-mono mt-0.5 block text-ink-2">
-                  {e.primaryMuscle} · {e.equipment}
+                <span className="label-mono mt-1 block text-ink-2">
+                  <span className="mr-4 inline-block">{e.primaryMuscle}</span>
+                  <span className="inline-block">{e.equipment}</span>
                 </span>
               </div>
-              <span className="label-mono text-xs text-ink-2 group-hover:text-ink">
-                Inspect →
-              </span>
+              <IconArrowRight size={16} className="shrink-0 text-ink-2 group-hover:text-ink" />
             </button>
           </li>
         ))}
@@ -240,9 +239,9 @@ export function LibraryClient({
           role="dialog"
           aria-modal="true"
           aria-label={activeExercise.name}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-xs"
         >
-          <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto border border-hairline bg-card p-6 shadow-2xl">
+          <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto border border-hairline bg-card p-5 shadow-2xl">
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-4 border-b border-hairline pb-4">
               <div>
@@ -256,15 +255,21 @@ export function LibraryClient({
               <button
                 type="button"
                 onClick={() => setActiveExercise(null)}
-                className="press flex h-8 w-8 items-center justify-center border border-hairline bg-card font-mono text-sm text-ink hover:border-ink"
+                className="press flex h-10 w-10 shrink-0 items-center justify-center border border-hairline bg-card font-mono text-sm text-ink hover:border-ink"
                 aria-label="Close dialog"
               >
                 ✕
               </button>
             </div>
 
+            {getDiagram(activeExercise.slug) && (
+              <div className="my-6">
+                <ExerciseDiagram slug={activeExercise.slug} name={activeExercise.name} />
+              </div>
+            )}
+
             {/* Illustration Frame Stepper */}
-            <div className="my-5 flex flex-col items-center justify-center border border-hairline bg-paper/60 p-4">
+            {hasIllustration(activeExercise.slug) && <div className="my-5 flex flex-col items-center justify-center border border-hairline bg-paper/60 p-4">
               <ExerciseFigure
                 slug={activeExercise.slug}
                 name={activeExercise.name}
@@ -274,17 +279,17 @@ export function LibraryClient({
               />
 
               {/* Scrubber Controls */}
-              {hasIllustration(activeExercise.slug) && <div className="mt-3 flex items-center gap-1.5">
-                <span className="label-mono text-[10px] text-ink-2 mr-1">Frame:</span>
+              <div className="mt-3 flex items-center gap-1.5">
                 {([1, 2, 3] as const).map((f) => (
                   <button
                     key={f}
                     type="button"
+                    aria-label={`Show picture ${f}`}
                     onClick={() => {
                       setModalFrame(f);
                       setModalCycling(false);
                     }}
-                    className={`press flex h-7 w-7 items-center justify-center font-mono text-xs border transition-colors ${
+                    className={`press flex h-9 w-9 items-center justify-center font-mono text-xs border transition-colors ${
                       modalFrame === f && !modalCycling
                         ? "border-ink bg-ink text-paper"
                         : "border-hairline bg-card text-ink-2 hover:border-ink"
@@ -299,25 +304,25 @@ export function LibraryClient({
                     setModalFrame(undefined);
                     setModalCycling((c) => !c);
                   }}
-                  className="press ml-2 flex h-7 items-center gap-1.5 border border-hairline bg-card px-2.5 text-xs text-ink"
+                  className="press ml-2 flex h-9 items-center gap-1.5 border border-hairline bg-card px-2.5 text-xs text-ink"
                 >
                   {modalCycling ? <IconPause size={12} /> : <IconPlay size={12} />}
                   <span className="label-mono text-[10px]">
                     {modalCycling ? "Hold" : "Auto"}
                   </span>
                 </button>
-              </div>}
-            </div>
+              </div>
+            </div>}
 
             {/* Muscle Breakdown & Guidance */}
             <div className="space-y-4 text-sm text-ink">
-              <div className="grid grid-cols-2 gap-3 border border-hairline bg-hairline">
+              <div className="grid grid-cols-2 gap-px border border-hairline bg-hairline">
                 <div className="bg-card p-3">
-                  <span className="label-mono text-[10px] text-ink-2">Primary Muscle</span>
+                  <span className="label-mono text-ink-2">Main muscle</span>
                   <p className="font-semibold mt-0.5">{activeExercise.primaryMuscle}</p>
                 </div>
                 <div className="bg-card p-3">
-                  <span className="label-mono text-[10px] text-ink-2">Secondary Muscles</span>
+                  <span className="label-mono text-ink-2">Also works</span>
                   <p className="font-semibold mt-0.5">
                     {activeExercise.secondaryMuscles.length > 0
                       ? activeExercise.secondaryMuscles.join(", ")
@@ -327,16 +332,15 @@ export function LibraryClient({
               </div>
 
               <div className="border-t border-hairline pt-3">
-                <span className="label-mono text-xs text-ink-2 uppercase">Execution Technique</span>
-                <p className="mt-1 text-[13px] leading-relaxed text-ink">
+                <span className="label-mono text-xs text-ink-2 uppercase">How to do it</span>
+                <p className="mt-2 text-sm leading-relaxed text-ink">
                   {activeExercise.description}
                 </p>
               </div>
 
-              <div className="border-t border-hairline pt-2 text-[11px] font-mono text-ink-2 flex items-center justify-between">
-                <span>Ref: {activeExercise.slug}</span>
-                {hasIllustration(activeExercise.slug) && <span>Artwork: CC BY-SA 4.0</span>}
-              </div>
+              {hasIllustration(activeExercise.slug) && (
+                <p className="border-t border-hairline pt-3 font-mono text-[11px] text-ink-2">Artwork: CC BY-SA 4.0</p>
+              )}
             </div>
           </div>
         </div>

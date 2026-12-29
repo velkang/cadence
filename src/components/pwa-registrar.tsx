@@ -33,7 +33,7 @@ export function PwaInstallButton({ className = '' }: { className?: string }) {
       type="button"
       onClick={openPwaInstallGuide}
       aria-label="Add Cadence to Home Screen"
-      className={`press label-mono border border-hairline px-2 py-1 text-[11px] text-ink-2 hover:text-ink hover:border-hairline-strong transition-colors ${className}`}
+      className={`press label-mono inline-flex min-h-10 min-w-10 items-center justify-center border border-hairline bg-card px-2 text-[11px] text-ink-2 hover:text-ink hover:border-hairline-strong transition-colors ${className}`}
     >
       <span className="flex items-center gap-1.5">
         <svg

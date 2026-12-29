@@ -34,7 +34,7 @@ export function WeightAdd({ latestKg }: { latestKg: number | null }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex items-stretch gap-0" noValidate>
+    <form onSubmit={submit} className="flex flex-wrap items-stretch" noValidate>
       <label className="sr-only" htmlFor="weight-input">
         Body weight in kilograms
       </label>
@@ -58,7 +58,7 @@ export function WeightAdd({ latestKg }: { latestKg: number | null }) {
         <IconPlus size={18} />
       </button>
       {error && (
-        <p role="alert" className="absolute mt-12 font-mono text-xs text-signal">
+        <p role="alert" className="mt-2 w-full font-mono text-xs text-signal">
           {error}
         </p>
       )}

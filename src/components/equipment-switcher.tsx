@@ -46,7 +46,7 @@ export function EquipmentSwitcher({
   }
 
   return (
-    <section aria-label="Your equipment" className="mb-6">
+    <section aria-label="Your equipment" className="mb-8">
       <h2 className="label-mono mb-3 text-ink-2">Your equipment</h2>
       <div className="grid gap-px border border-hairline bg-hairline sm:grid-cols-3">
         {EQUIPMENT_OPTIONS.map(({ value, name, note }) => {
@@ -59,7 +59,7 @@ export function EquipmentSwitcher({
               onClick={() => change(value, name)}
               disabled={active || !fits || pending}
               aria-pressed={active}
-              className={`press flex flex-col items-start gap-1 bg-card p-4 text-left ${
+              className={`press flex flex-col items-start gap-1 bg-card p-5 text-left ${
                 active ? "!bg-ink !text-paper" : "text-ink disabled:text-ink-2"
               }`}
             >

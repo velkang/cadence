@@ -45,13 +45,13 @@ function UserBadge() {
 
   const label = email.split("@")[0];
   return (
-    <span className="flex items-baseline gap-3">
+    <span className="flex items-center gap-3">
       <span className="label-mono tnum hidden text-ink-2 sm:inline">{label}</span>
       <button
         type="button"
         onClick={signOut}
         disabled={pending}
-        className="press label-mono border border-hairline bg-card px-2 py-1 text-ink-2 disabled:opacity-50"
+        className="press label-mono min-h-10 border border-hairline bg-card px-3 max-[359px]:px-2 whitespace-nowrap text-ink-2 disabled:opacity-50"
       >
         {pending ? "…" : "Sign out"}
       </button>
@@ -62,11 +62,11 @@ function UserBadge() {
 export function StationHeader() {
   return (
     <header className="band-none border-b border-hairline bg-paper">
-      <div className="mx-auto flex max-w-2xl items-center justify-between px-5 pt-4 pb-3">
-        <Link href="/" className="expanded text-[19px] font-extrabold tracking-tight text-ink uppercase">
+      <div className="mx-auto flex max-w-2xl items-center justify-between px-5 py-3">
+        <Link href="/" className="expanded text-[19px] max-[359px]:text-base font-extrabold tracking-tight text-ink uppercase">
           Cadence
         </Link>
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 max-[359px]:gap-1.5 sm:gap-3">
           <ThemeToggle />
           <PwaInstallButton />
           <UserBadge />
@@ -106,7 +106,7 @@ export function PlatformNav() {
                   className={active ? "text-signal" : ""}
                 />
                 <span
-                  className={`label-mono text-[10px] leading-none ${
+                  className={`label-mono text-[10px] leading-none tracking-normal ${
                     active ? "text-ink font-bold" : ""
                   }`}
                 >

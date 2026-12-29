@@ -34,7 +34,7 @@ export function RouteStrip({ stops }: { stops: Stop[] }) {
         role="list"
         aria-label="28-day training block progress"
       >
-        <div className="flex min-w-max items-end px-[40vw] pb-1 md:px-[calc(50%-340px)]">
+        <div className="flex min-w-max items-end pb-1">
           {stops.map((s) => {
             const isToday = s.state === "today";
             const isSelected = selected?.day === s.day;
@@ -46,7 +46,7 @@ export function RouteStrip({ stops }: { stops: Stop[] }) {
                 role="listitem"
                 data-today={isToday}
                 onClick={() => setSelected((prev) => (prev?.day === s.day ? null : s))}
-                className="group flex w-7 flex-col items-center focus:outline-none"
+                className="group flex w-9 flex-col items-center focus:outline-none"
                 aria-label={`Day ${s.day}: ${s.kind === "rest" ? "rest day" : "workout"}, ${s.state}`}
               >
                 <div className="relative flex h-10 w-full items-end justify-center">
@@ -78,7 +78,7 @@ export function RouteStrip({ stops }: { stops: Stop[] }) {
                   />
                 </div>
                 <span
-                  className={`label-mono mt-0.5 text-[9px] leading-none transition-colors ${
+                  className={`label-mono mt-1.5 text-[11px] leading-none transition-colors ${
                     isToday
                       ? "font-bold text-signal"
                       : isSelected
@@ -96,7 +96,7 @@ export function RouteStrip({ stops }: { stops: Stop[] }) {
 
       {/* Interactive Day Preview Drawer */}
       {selected && (
-        <div className="border border-hairline bg-card p-3.5 transition-all">
+        <div className="border border-hairline bg-card p-5">
           <div className="flex items-baseline justify-between gap-3">
             <div>
               <span className="label-mono text-ink-2">
@@ -107,7 +107,7 @@ export function RouteStrip({ stops }: { stops: Stop[] }) {
               </p>
             </div>
             <span
-              className={`label-mono px-2 py-0.5 text-[10px] uppercase ${
+              className={`label-mono shrink-0 px-2 py-1 whitespace-nowrap ${
                 selected.state === "done"
                   ? "bg-ink/10 text-ink"
                   : selected.state === "today"
@@ -127,7 +127,7 @@ export function RouteStrip({ stops }: { stops: Stop[] }) {
             <p className="mt-1 text-xs text-ink-2">{selected.note}</p>
           )}
 
-          <div className="mt-2.5 flex items-center justify-between border-t border-hairline pt-2">
+          <div className="mt-4 flex items-center justify-between gap-4 border-t border-hairline pt-4">
             {selected.state === "done" || selected.state === "today" ? (
               <Link
                 href={`/workout/${selected.day - 1}`}
@@ -143,7 +143,7 @@ export function RouteStrip({ stops }: { stops: Stop[] }) {
             <button
               type="button"
               onClick={() => setSelected(null)}
-              className="label-mono text-[10px] text-ink-2 hover:text-ink"
+              className="label-mono text-ink-2 hover:text-ink"
             >
               Close
             </button>

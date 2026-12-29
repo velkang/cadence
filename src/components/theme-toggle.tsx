@@ -36,7 +36,7 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <span className="inline-block h-7 w-7 border border-hairline opacity-0" aria-hidden />
+      <span className="inline-block h-10 w-10 border border-hairline opacity-0" aria-hidden />
     );
   }
 
@@ -46,9 +46,9 @@ export function ThemeToggle() {
       onClick={toggle}
       title={theme === "light" ? "Switch to Night Station (Dark)" : "Switch to Day Station (Light)"}
       aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-      className="press flex h-7 w-7 items-center justify-center border border-hairline bg-card text-ink transition-colors hover:border-hairline-strong"
+      className="press flex h-10 w-10 items-center justify-center border border-hairline bg-card text-ink transition-colors hover:border-hairline-strong"
     >
-      {theme === "light" ? <IconMoon size={14} /> : <IconSun size={14} />}
+      {theme === "light" ? <IconMoon size={16} /> : <IconSun size={16} />}
     </button>
   );
 }

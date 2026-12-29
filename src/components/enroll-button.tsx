@@ -19,7 +19,7 @@ export function EnrollButton({
 
   if (current) {
     return (
-      <span className="label-mono inline-flex items-center border border-hairline-strong px-3 py-2 text-ink-2">
+      <span className="label-mono inline-flex items-center border border-hairline-strong min-h-11 px-4 whitespace-nowrap text-ink-2">
         Current Program
       </span>
     );
@@ -29,7 +29,7 @@ export function EnrollButton({
     return (
       <Link
         href="/"
-        className="label-mono inline-flex items-center border border-ink bg-signal px-3 py-2 text-paper"
+        className="label-mono inline-flex items-center border border-ink bg-signal min-h-11 px-4 whitespace-nowrap text-paper"
       >
         Choose on home page
       </Link>
@@ -65,7 +65,7 @@ export function EnrollButton({
         type="button"
         onClick={enroll}
         disabled={pending}
-        className="press label-mono inline-flex items-center border border-ink bg-signal px-3 py-2 text-paper disabled:opacity-60"
+        className="press label-mono inline-flex items-center border border-ink bg-signal min-h-11 px-4 whitespace-nowrap text-paper disabled:opacity-60"
       >
         {pending ? "Switching…" : "Switch to this program"}
       </button>
