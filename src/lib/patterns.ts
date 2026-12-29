@@ -74,6 +74,7 @@ export const MOVEMENTS: Record<string, Movement> = {
   "incline-bench-press": C("push-h"),
   "incline-dumbbell-press": C("push-h"),
   "dumbbell-bench-press": C("push-h"),
+  "dumbbell-floor-press": C("push-h"),
   "decline-bench-press": C("push-h"),
   "machine-chest-press": C("push-h"),
   "pec-deck": I("push-h"),

@@ -15,6 +15,7 @@ import {
   IconPlus,
 } from "./icons";
 import { soundFx } from "@/lib/audio-cues";
+import { hasIllustration } from "@/lib/catalog";
 import { formatSetLog, parseSetEntry, type SetLog } from "@/lib/set-logs";
 import type { WarmupItem } from "@/lib/warmups";
 
@@ -27,7 +28,11 @@ export type PlayerExercise = {
   sets: number;
   reps?: number;
   seconds?: number;
+  restSeconds?: number;
+  perSide?: boolean;
 };
+
+const DEFAULT_REST_SECONDS = 60;
 
 function fmt(s: number): string {
   const m = Math.floor(s / 60);
@@ -204,7 +209,7 @@ export function WorkoutPlayer({
     soundFx.vibrate(60);
 
     if (next < ex.sets) {
-      setRest(60);
+      setRest(ex.restSeconds ?? DEFAULT_REST_SECONDS);
     } else {
       setRest(null);
     }
@@ -457,7 +462,7 @@ export function WorkoutPlayer({
           <span className="label-mono text-ink-2">{ex?.equipment}</span>
           
           {/* Frame Stepper / Scrubber Controls */}
-          <div className="flex items-center gap-1">
+          {hasIllustration(ex?.slug ?? "") && <div className="flex items-center gap-1">
             <span className="label-mono mr-1 text-[10px] text-ink-2">Frame:</span>
             {([1, 2, 3] as const).map((f) => (
               <button
@@ -489,7 +494,7 @@ export function WorkoutPlayer({
               {cycling ? <IconPause size={10} /> : <IconPlay size={10} />}
               <span className="label-mono text-[10px]">Auto</span>
             </button>
-          </div>
+          </div>}
         </div>
 
         <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
@@ -509,6 +514,7 @@ export function WorkoutPlayer({
               {ex?.seconds
                 ? `${ex.sets} × ${ex.seconds}s`
                 : `${ex?.sets} × ${ex?.reps ?? 10}`}
+              {ex?.perSide && <span className="label-mono ml-2 text-ink-2">per side</span>}
             </p>
             {ex?.description && (
               <p className="mt-2.5 border-t border-hairline pt-2.5 text-[13px] leading-snug text-ink-2">

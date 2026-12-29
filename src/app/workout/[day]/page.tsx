@@ -6,7 +6,7 @@ import { resolveDay, DAYS_PER_BLOCK, type WorkoutDay } from "@/lib/programs";
 import { exerciseDescription } from "@/lib/descriptions";
 import { formatSetLog } from "@/lib/set-logs";
 import { getWarmupForFocus } from "@/lib/warmups";
-import { getExercise } from "@bryllim/workout-guide";
+import { getExercise } from "@/lib/catalog";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 import { WorkoutPlayer, type PlayerExercise } from "@/components/workout-player";
 import { RestComplete } from "@/components/rest-complete";
@@ -164,7 +164,7 @@ export default async function WorkoutPage({
             dayIndex={day.day - 1}
             dayNumber={day.day}
             focus={day.focus}
-            warmups={getWarmupForFocus(day.mealFocus)}
+            warmups={getWarmupForFocus(day.mealFocus, state.profile.equipmentTier)}
             exercises={day.exercises.map((e) => {
               const ex = getExercise(e.slug);
               return {
@@ -176,6 +176,8 @@ export default async function WorkoutPage({
                 sets: e.sets,
                 reps: e.reps,
                 seconds: e.seconds,
+                restSeconds: e.restSeconds,
+                perSide: e.perSide,
               } satisfies PlayerExercise;
             })}
           />

@@ -4,22 +4,9 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { IconCheck } from "./icons";
 import type { programSummary } from "@/lib/programs";
-import type { EquipmentTier } from "@/lib/catalog";
+import { EQUIPMENT_OPTIONS, tierMeets, type EquipmentTier } from "@/lib/equipment";
 
 type Summary = ReturnType<typeof programSummary>[number];
-
-const TIERS: { value: EquipmentTier; name: string; note: string }[] = [
-  {
-    value: "none",
-    name: "No equipment",
-    note: "Bodyweight only — workout anywhere without equipment.",
-  },
-  {
-    value: "home",
-    name: "Home gym / Dumbbells",
-    note: "Dumbbells, bands, pull-up bar, bench, and basic equipment.",
-  },
-];
 
 export function TicketOffice({ programs }: { programs: Summary[] }) {
   const router = useRouter();
@@ -77,8 +64,8 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
     <div className="space-y-8">
       <fieldset>
         <legend className="label-mono mb-3 text-ink-2">Equipment access</legend>
-        <div className="grid gap-px border border-hairline bg-hairline sm:grid-cols-2">
-          {TIERS.map((t) => {
+        <div className="grid gap-px border border-hairline bg-hairline sm:grid-cols-3">
+          {EQUIPMENT_OPTIONS.map((t) => {
             const active = tier === t.value;
             return (
               <button
@@ -86,7 +73,8 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
                 type="button"
                 onClick={() => {
                   setTier(t.value);
-                  if (slug && !programs.some((p) => p.slug === slug)) setSlug(null);
+                  const chosen = programs.find((p) => p.slug === slug);
+                  if (chosen && !tierMeets(t.value, chosen.minTier)) setSlug(null);
                 }}
                 aria-pressed={active}
                 className={`press flex flex-col items-start gap-1 bg-card p-4 text-left ${
@@ -110,7 +98,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
         <legend className="label-mono mb-3 text-ink-2">Choose your program</legend>
         <div className="grid gap-px border border-hairline bg-hairline sm:grid-cols-2">
           {programs
-            .filter((p) => tier === "home" || p.minTier === "none")
+            .filter((p) => tierMeets(tier, p.minTier))
             .map((p) => {
             const active = slug === p.slug;
             return (

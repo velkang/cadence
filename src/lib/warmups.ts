@@ -1,3 +1,4 @@
+import type { EquipmentTier } from "./equipment";
 import type { MealFocus } from "./programs";
 
 export type WarmupCategory = "Joint Mobility" | "Movement Prep" | "Pulse Raiser" | "Activation";
@@ -238,9 +239,15 @@ const SPLIT_PROTOCOLS: Record<MealFocus, string[]> = {
   ],
 };
 
-export function getWarmupProtocol(focus: MealFocus): WarmupItem[] {
+const NEEDS_BAR = new Set(["dead-hang-shrug"]);
+
+export function getWarmupProtocol(
+  focus: MealFocus,
+  tier: EquipmentTier = "home",
+): WarmupItem[] {
   const keys = SPLIT_PROTOCOLS[focus] ?? SPLIT_PROTOCOLS.full;
   return keys
+    .filter((k) => tier === "home" || !NEEDS_BAR.has(k))
     .map((k) => WARMUP_DATABASE[k])
     .filter((item): item is WarmupItem => item != null);
 }

@@ -1,4 +1,4 @@
-import { exercises } from "@bryllim/workout-guide";
+import { allExercises } from "@/lib/catalog";
 import { exerciseDescription } from "@/lib/descriptions";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 import { LibraryClient, type LibraryExercise } from "@/components/library-client";
@@ -8,7 +8,7 @@ export const dynamic = "force-static";
 export const metadata = { title: "Exercise Index" };
 
 export default function LibraryPage() {
-  const libraryData: LibraryExercise[] = exercises.map((e) => ({
+  const libraryData: LibraryExercise[] = allExercises.map((e) => ({
     id: e.id,
     slug: e.slug,
     name: e.name,

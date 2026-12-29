@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { hasIllustration } from "@/lib/catalog";
 import { ExerciseFigure } from "./exercise-figure";
 import { IconSearch, IconPause, IconPlay } from "./icons";
 
@@ -273,7 +274,7 @@ export function LibraryClient({
               />
 
               {/* Scrubber Controls */}
-              <div className="mt-3 flex items-center gap-1.5">
+              {hasIllustration(activeExercise.slug) && <div className="mt-3 flex items-center gap-1.5">
                 <span className="label-mono text-[10px] text-ink-2 mr-1">Frame:</span>
                 {([1, 2, 3] as const).map((f) => (
                   <button
@@ -305,7 +306,7 @@ export function LibraryClient({
                     {modalCycling ? "Hold" : "Auto"}
                   </span>
                 </button>
-              </div>
+              </div>}
             </div>
 
             {/* Muscle Breakdown & Guidance */}
@@ -334,7 +335,7 @@ export function LibraryClient({
 
               <div className="border-t border-hairline pt-2 text-[11px] font-mono text-ink-2 flex items-center justify-between">
                 <span>Ref: {activeExercise.slug}</span>
-                <span>Artwork: CC BY-SA 4.0</span>
+                {hasIllustration(activeExercise.slug) && <span>Artwork: CC BY-SA 4.0</span>}
               </div>
             </div>
           </div>

@@ -2,11 +2,13 @@ import {
   exercises,
   getExercise,
   equipmentForTier,
+  isAvailableAt,
   stretchPool,
-  TIER_RANK,
   type EquipmentTier,
   type Exercise,
 } from "./catalog";
+import { DUMBBELL_LINE_ROTATION, prescribeFixed, type FixedSlot } from "./dumbbell-line";
+import { tierMeets } from "./equipment";
 import { movementOf, type Pattern } from "./patterns";
 
 export type PrescriptionExercise = {
@@ -15,6 +17,10 @@ export type PrescriptionExercise = {
   sets: number;
   reps?: number;
   seconds?: number;
+  /** Rest between sets, where the program sets its own. */
+  restSeconds?: number;
+  /** The target is for each arm or leg. */
+  perSide?: boolean;
 };
 
 export type MealFocus = "core" | "legs" | "push" | "pull" | "full" | "rest";
@@ -56,7 +62,22 @@ export type Program = {
 export const DAYS_PER_BLOCK = 28;
 export const WEEKS_PER_BLOCK = 4;
 
-export const PLAN_VERSION = 1;
+/**
+ * Version 1: "none" trusted the catalog's "Bodyweight" label, which includes pull-ups and dips.
+ * Version 2: "none" and Branch Line only use exercises that need no bar, bench or raised surface.
+ *
+ * Blocks regenerate from their pinned version, so changing what a released version
+ * generates would swap exercises mid-block. Add a new version instead.
+ */
+const PLAN_VERSIONS = [1, 2] as const;
+
+type PlanVersion = (typeof PLAN_VERSIONS)[number];
+
+export const FIRST_PLAN_VERSION: PlanVersion = 1;
+export const PLAN_VERSION: PlanVersion = 2;
+
+// Seeds every generated block, so existing values must never change.
+const TIER_SEED: Record<EquipmentTier, number> = { none: 0, home: 1, dumbbells: 2 };
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -84,11 +105,19 @@ function rotate<T>(wave: readonly T[], by: number): T[] {
   return Array.from({ length: n }, (_, i) => wave[(i + shift) % n]);
 }
 
+/** Fewest exercises a narrowed pool may have before it repeats too often. */
+const MIN_ROTATION = 3;
+
 type SlotPrefer = "compound" | "isolation" | "duration";
 
-type Slot = { accept: Pattern[]; prefer?: SlotPrefer };
+/** `fallback` patterns fill the slot when a tier has nothing in `accept`. */
+type Slot = { accept: Pattern[]; prefer?: SlotPrefer; fallback?: Pattern[] };
 
-type Stop = { label: string; mealFocus: MealFocus; slots: Slot[] };
+/** A session either draws from pools (`slots`) or names its exercises (`fixed`). */
+type Stop = { label: string; mealFocus: MealFocus } & (
+  | { slots: Slot[]; fixed?: undefined }
+  | { fixed: readonly FixedSlot[]; slots?: undefined }
+);
 
 type ProgramSpec = {
   slug: string;
@@ -168,27 +197,47 @@ function filterPreferred(pool: Exercise[], prefer: SlotPrefer | undefined): Exer
   });
 }
 
+/** Bodyweight lines ignore extra equipment, but "dumbbells" still rules out bars and benches. */
+function generationTier(spec: ProgramSpec, tier: EquipmentTier): EquipmentTier {
+  return spec.bodyweightOnly && tier !== "dumbbells" ? "none" : tier;
+}
+
+function isAllowed(exercise: Exercise, tier: EquipmentTier, version: PlanVersion): boolean {
+  if (version === 1 && tier === "none") return equipmentForTier(tier).has(exercise.equipment);
+  return isAvailableAt(tier, exercise);
+}
+
+function patternPool(
+  spec: ProgramSpec,
+  patterns: Pattern[],
+  tier: EquipmentTier,
+  version: PlanVersion,
+): Exercise[] {
+  const available = patterns
+    .flatMap(exercisesByPattern)
+    .filter(
+      (e) => isAllowed(e, tier, version) && (!spec.bodyweightOnly || e.equipment === "Bodyweight"),
+    );
+  return [...new Map(available.map((e) => [e.slug, e])).values()];
+}
+
 function slotPool(
   spec: ProgramSpec,
   slot: Slot,
   tier: EquipmentTier,
   blockIndex: number,
+  version: PlanVersion,
 ): Exercise[] {
-  const seedTier = spec.bodyweightOnly ? ("none" as EquipmentTier) : tier;
-  const allowed = equipmentForTier(seedTier);
-  const seen = new Set<string>();
-  const pool: Exercise[] = [];
-  for (const pattern of slot.accept) {
-    for (const e of exercisesByPattern(pattern)) {
-      if (seen.has(e.slug) || !allowed.has(e.equipment)) continue;
-      seen.add(e.slug);
-      pool.push(e);
-    }
-  }
+  const seedTier = generationTier(spec, tier);
+  const accepted = patternPool(spec, slot.accept, seedTier, version);
+  const pool = accepted.length > 0 ? accepted : patternPool(spec, slot.fallback ?? [], seedTier, version);
   const preferred = filterPreferred(pool, slot.prefer);
-  const usable = preferred.length >= 3 ? preferred : pool;
+  const suitable = preferred.length >= MIN_ROTATION ? preferred : pool;
+  // Someone who only has dumbbells should get to use them where there is enough variety
+  const loaded = seedTier === "dumbbells" ? suitable.filter((e) => e.equipment === "Dumbbell") : [];
+  const usable = loaded.length >= MIN_ROTATION ? loaded : suitable;
   const ringSeed =
-    spec.seed * 7919 + blockIndex * 104729 + TIER_RANK[seedTier] * 1299709 +
+    spec.seed * 7919 + blockIndex * 104729 + TIER_SEED[seedTier] * 1299709 +
     slot.accept.join("+").length * 31;
   return shuffle([...usable].sort((a, b) => a.slug.localeCompare(b.slug)), mulberry32(ringSeed));
 }
@@ -216,9 +265,14 @@ class RingBox {
   }
 }
 
-function buildProgram(spec: ProgramSpec, tier: EquipmentTier, blockIndex: number): Program {
-  const seedTier = spec.bodyweightOnly ? ("none" as EquipmentTier) : tier;
-  const rand = mulberry32(spec.seed + blockIndex * 7919 + TIER_RANK[seedTier] * 15485863);
+function buildProgram(
+  spec: ProgramSpec,
+  tier: EquipmentTier,
+  blockIndex: number,
+  version: PlanVersion,
+): Program {
+  const seedTier = generationTier(spec, tier);
+  const rand = mulberry32(spec.seed + blockIndex * 7919 + TIER_SEED[seedTier] * 15485863);
   const stretches = shuffle(stretchPool(), rand);
   const rings = new RingBox();
   const days: ProgramDay[] = [];
@@ -245,13 +299,24 @@ function buildProgram(spec: ProgramSpec, tier: EquipmentTier, blockIndex: number
     }
     const stop = spec.rotation[trainCount % spec.rotation.length];
     trainCount++;
+    if (stop.fixed) {
+      days.push({
+        kind: "workout",
+        day,
+        week,
+        focus: stop.label,
+        mealFocus: stop.mealFocus,
+        exercises: stop.fixed.map((slot) => prescribeFixed(slot, week, blockIndex)),
+      });
+      continue;
+    }
     const recent = new Set(recentSlugs);
     const picked: PrescriptionExercise[] = [];
     const usedToday = new Set<string>();
     stop.slots.forEach((slot, slotIdx) => {
       const role =
         slotIdx === 0 ? "primary" : slotIdx === 1 ? "secondary" : ("accessory" as const);
-      const pool = slotPool(spec, slot, tier, blockIndex);
+      const pool = slotPool(spec, slot, tier, blockIndex, version);
       const ringKey = `${spec.slug}|${blockIndex}|${tier}|${stop.label}|${slotIdx}`;
       const chosen = rings.take(ringKey, pool, new Set([...recent, ...usedToday]));
       if (!chosen) return;
@@ -324,7 +389,7 @@ const SPECS: ProgramSpec[] = [
     tagline: "Heavy compound strength for quads, glutes, hamstrings, and calves.",
     description:
       "A leg-focused program built around compound squat and hinge patterns. High intensity with dedicated recovery days.",
-    minTier: "home",
+    minTier: "dumbbells",
     pattern: ["W", "R", "W", "R", "W", "R", "R"],
     rotation: [
       {
@@ -413,7 +478,7 @@ const SPECS: ProgramSpec[] = [
     tagline: "Balanced full-body split targeting all major movement patterns.",
     description:
       "A complete full-body program. Squat, hinge, push, pull, and core rotate evenly for balanced strength and muscle growth.",
-    minTier: "home",
+    minTier: "dumbbells",
     pattern: ["W", "W", "R", "W", "R", "W", "R"],
     rotation: [
       {
@@ -441,7 +506,7 @@ const SPECS: ProgramSpec[] = [
         label: "Pull",
         mealFocus: "pull",
         slots: [
-          { accept: ["pull-v"], prefer: "compound" },
+          { accept: ["pull-v"], prefer: "compound", fallback: ["pull-h"] },
           { accept: ["pull-h"] },
           { accept: ["raise"] },
           { accept: ["core"] },
@@ -500,6 +565,18 @@ const SPECS: ProgramSpec[] = [
     ],
     seed: 5527,
   },
+  {
+    slug: "dumbbell-line",
+    name: "Dumbbell Line",
+    line: "Full body · Dumbbells",
+    tagline: "Three full-body dumbbell sessions a week. No bench needed.",
+    description:
+      "Squat, hinge, press, and row in every session. Main lifts stay the same for the whole block so you can add reps, then weight. Finish most sets with 1–2 reps left. At your heaviest weight, go past the target reps or lower for 3 seconds.",
+    minTier: "dumbbells",
+    pattern: ["W", "R", "W", "R", "W", "R", "R"],
+    rotation: DUMBBELL_LINE_ROTATION,
+    seed: 6619,
+  },
 ];
 
 const programCache = new Map<string, Program>();
@@ -508,25 +585,19 @@ export function getProgram(
   slug: string,
   tier: EquipmentTier = "home",
   blockIndex = 1,
+  version: PlanVersion = PLAN_VERSION,
 ): Program | undefined {
   const spec = SPECS.find((p) => p.slug === slug);
   if (!spec) return undefined;
-  if (TIER_RANK[tier] < TIER_RANK[spec.minTier]) return undefined;
-  const key = `${slug}|${spec.bodyweightOnly ? "none" : tier}|${blockIndex}`;
+  if (!tierMeets(tier, spec.minTier)) return undefined;
+  const key = `${slug}|${generationTier(spec, tier)}|${blockIndex}|v${version}`;
   let program = programCache.get(key);
   if (!program) {
-    program = buildProgram(spec, tier, blockIndex);
+    program = buildProgram(spec, tier, blockIndex, version);
     programCache.set(key, program);
   }
   return program;
 }
-
-const GENERATORS: Record<
-  number,
-  (slug: string, tier: EquipmentTier, block: number) => Program | undefined
-> = {
-  1: getProgram,
-};
 
 export function getProgramPinned(
   planVersion: number,
@@ -534,12 +605,12 @@ export function getProgramPinned(
   tier: EquipmentTier,
   blockIndex = 1,
 ): Program | undefined {
-  const generator = GENERATORS[planVersion] ?? GENERATORS[PLAN_VERSION];
-  return generator(slug, tier, blockIndex);
+  const version = PLAN_VERSIONS.find((v) => v === planVersion) ?? PLAN_VERSION;
+  return getProgram(slug, tier, blockIndex, version);
 }
 
 export function programSummary(tier: EquipmentTier = "home") {
-  return SPECS.filter((s) => TIER_RANK[tier] >= TIER_RANK[s.minTier]).map((s) => {
+  return SPECS.filter((s) => tierMeets(tier, s.minTier)).map((s) => {
     const p = getProgram(s.slug, tier)!;
     return {
       slug: p.slug,
@@ -565,7 +636,7 @@ export function dayDurationLabel(day: ProgramDay): string {
   let seconds = 0;
   for (const ex of day.exercises) {
     for (let s = 0; s < ex.sets; s++) {
-      seconds += ex.seconds ? ex.seconds + 25 : 40 + 45;
+      seconds += (ex.seconds ?? 40) * (ex.perSide ? 2 : 1) + (ex.restSeconds ?? (ex.seconds ? 25 : 45));
     }
   }
   const minutes = Math.round(seconds / 60 / 5) * 5;

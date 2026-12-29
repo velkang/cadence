@@ -11,9 +11,10 @@ import {
   startCycle,
   getProgress,
   getActiveDayLog,
+  getActiveProgram,
 } from "@/lib/repo";
 import { Profile, WeightEntry, DayLog, ProgramCycle } from "@/lib/models";
-import { getProgram, DAYS_PER_BLOCK } from "@/lib/programs";
+import { getProgram, getProgramPinned, DAYS_PER_BLOCK, PLAN_VERSION } from "@/lib/programs";
 
 const URI = process.env.MONGODB_URI;
 const createdDeviceIds: string[] = [];
@@ -159,6 +160,22 @@ describe.skipIf(!URI)("service integration", () => {
     expect(log?.results[1].sets).toEqual([]);
   });
 
+  it("completes a Dumbbell Line session and saves floor press weights", async () => {
+    const id = d();
+    await upsertProfile(id, { heightCm: 175, programSlug: "dumbbell-line", equipmentTier: "dumbbells" });
+    const day = getProgram("dumbbell-line", "dumbbells")!.days[0];
+    if (day.kind !== "workout") throw new Error("expected a workout");
+    const log = { setNumber: 1, weightKg: 7.5, reps: 12 };
+    const results = day.exercises.map((e) => ({
+      slug: e.slug,
+      setsDone: e.sets,
+      sets: e.slug === "dumbbell-floor-press" ? [log] : [],
+    }));
+    expect(await completeDay(id, 0, results)).not.toHaveProperty("error");
+    const saved = (await getActiveDayLog(id, 0))?.results.find((r) => r.slug === "dumbbell-floor-press");
+    expect(saved?.sets).toMatchObject([log]);
+  });
+
   it("records rest days with empty results", async () => {
     const id = d();
     await upsertProfile(id, { heightCm: 181, programSlug: "core-line" });
@@ -268,6 +285,57 @@ describe.skipIf(!URI)("service integration", () => {
     const progress = await getProgress(id);
     expect(progress.cycles).toHaveLength(1);
     expect(progress.cycles[0].blockIndex).toBe(1);
+  });
+
+  it("starts a new block with the chosen equipment and keeps it for later blocks", async () => {
+    const id = d();
+    await upsertProfile(id, { heightCm: 175, programSlug: "the-network", equipmentTier: "home" });
+    await completeDay(id, 0, await fullWorkoutResults("the-network", 0));
+
+    expect(await startCycle(id, undefined, "dumbbells")).toMatchObject({ ok: true, blockIndex: 2 });
+    const state = await getState(id);
+    expect(state.profile?.equipmentTier).toBe("dumbbells");
+    expect(state.completedCount).toBe(0);
+    expect((await getActiveProgram(id))?.days).toEqual(
+      getProgram("the-network", "dumbbells", 2)!.days,
+    );
+
+    expect(await startCycle(id, undefined, "none")).toMatchObject({ status: 400 });
+    expect((await getState(id)).profile?.equipmentTier).toBe("dumbbells");
+  });
+
+  it("keeps a block on its plan version and moves the next block to the latest", async () => {
+    const id = d();
+    await upsertProfile(id, { heightCm: 175, programSlug: "branch-line", equipmentTier: "none" });
+    const profile = await Profile.findOne({ userId: id }).lean();
+    const cycleId = profile!.activeCycleId;
+    await ProgramCycle.updateOne({ cycleId }, { $set: { planVersion: 1 } });
+
+    const pinned = getProgramPinned(1, "branch-line", "none", 1)!;
+    expect((await getActiveProgram(id))?.days).toEqual(pinned.days);
+
+    const lastIndex = DAYS_PER_BLOCK - 1;
+    await DayLog.insertMany(
+      Array.from({ length: lastIndex }, (_, dayIndex) => ({
+        userId: id,
+        cycleId,
+        programSlug: "branch-line",
+        dayIndex,
+        status: "completed",
+        results: [],
+        completedAt: new Date(),
+      })),
+    );
+    const last = pinned.days[lastIndex];
+    const results =
+      last.kind === "workout" ? last.exercises.map((e) => ({ slug: e.slug, setsDone: e.sets })) : [];
+    expect(await completeDay(id, lastIndex, results)).toMatchObject({ blockCompleted: true });
+
+    const next = await ProgramCycle.findOne({ userId: id, blockIndex: 2 }).lean();
+    expect(next?.planVersion).toBe(PLAN_VERSION);
+    expect((await getActiveProgram(id))?.days).toEqual(
+      getProgram("branch-line", "none", 2)!.days,
+    );
   });
 
   it("registers a user through better-auth and issues a session token", async () => {

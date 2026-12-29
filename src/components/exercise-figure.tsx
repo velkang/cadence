@@ -1,4 +1,5 @@
-import { assetUrl } from "@/lib/catalog";
+import { assetUrl, hasIllustration } from "@/lib/catalog";
+import { FloorPressFigure } from "./floor-press-figure";
 
 export function ExerciseFigure({
   slug,
@@ -13,6 +14,7 @@ export function ExerciseFigure({
   cycling?: boolean;
   activeFrame?: 1 | 2 | 3;
 }) {
+  if (!hasIllustration(slug)) return <FloorPressFigure name={name} size={size} />;
   const frames = [1, 2, 3] as const;
   return (
     <span

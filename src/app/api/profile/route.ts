@@ -1,7 +1,7 @@
 import { apiUserId, jsonError, sameOrigin } from "@/lib/session";
 import { getState, upsertProfile } from "@/lib/repo";
 import { getProgramPinned, PLAN_VERSION } from "@/lib/programs";
-import { isEquipmentTier } from "@/lib/catalog";
+import { isEquipmentTier } from "@/lib/equipment";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     return jsonError("Height must be between 100 and 250 cm.", 400);
   }
   if (equipmentTier != null && !isEquipmentTier(equipmentTier)) {
-    return jsonError("Equipment must be none or home.", 400);
+    return jsonError("Unknown equipment option.", 400);
   }
   const tier = isEquipmentTier(equipmentTier) ? equipmentTier : undefined;
   if (!getProgramPinned(PLAN_VERSION, programSlug, tier ?? "home")) {

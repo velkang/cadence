@@ -3,6 +3,7 @@ import { getState } from '@/lib/repo'
 import { programSummary } from '@/lib/programs'
 import { StationHeader, PlatformNav, DesktopNav } from '@/components/app-shell'
 import { EnrollButton } from '@/components/enroll-button'
+import { EquipmentSwitcher } from '@/components/equipment-switcher'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,6 +13,7 @@ export default async function ProgramsPage() {
   const user = await requireUser()
   const state = await getState(user.id)
   const programs = programSummary(state.profile?.equipmentTier ?? 'home')
+  const current = programs.find((p) => p.slug === state.profile?.programSlug)
 
   return (
     <>
@@ -27,6 +29,13 @@ export default async function ProgramsPage() {
             waves
           </p>
         </header>
+        {state.profile && current && (
+          <EquipmentSwitcher
+            current={state.profile.equipmentTier}
+            programName={current.name}
+            programMinTier={current.minTier}
+          />
+        )}
         <div className="border border-hairline bg-card">
           {programs.map((p, i) => (
             <article

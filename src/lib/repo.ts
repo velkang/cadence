@@ -11,6 +11,7 @@ import {
 } from "./models";
 import type { SetLog } from "./set-logs";
 import {
+  FIRST_PLAN_VERSION,
   PLAN_VERSION,
   getProgramPinned,
   resolveDay,
@@ -81,10 +82,10 @@ async function resolveActivePlan(profile: {
       .lean();
   }
   const tier = cycleDoc?.equipmentTier ?? fallbackTier;
-  const planVersion = cycleDoc?.planVersion ?? PLAN_VERSION;
+  const planVersion = cycleDoc?.planVersion ?? FIRST_PLAN_VERSION;
   const blockIndex = cycleDoc?.blockIndex ?? 1;
   const program = getProgramPinned(planVersion, profile.programSlug, tier, blockIndex);
-  return { program, tier, planVersion, blockIndex };
+  return { program, tier, blockIndex };
 }
 
 export async function getState(userId: string | null): Promise<ServiceState> {
@@ -100,6 +101,9 @@ export async function getState(userId: string | null): Promise<ServiceState> {
       profile.programSlug,
       profile.equipmentTier ?? "home",
       profile.enrolledAt,
+      1,
+      // Only blocks started before cycles were recorded are missing here
+      FIRST_PLAN_VERSION,
     );
   }
 
@@ -168,6 +172,7 @@ async function ensureCycleRecord(
   equipmentTier: EquipmentTierValue,
   startedAt = new Date(),
   blockIndex = 1,
+  planVersion: number = PLAN_VERSION,
 ): Promise<void> {
   await ProgramCycle.updateOne(
     { cycleId },
@@ -177,7 +182,7 @@ async function ensureCycleRecord(
         cycleId,
         programSlug,
         equipmentTier,
-        planVersion: PLAN_VERSION,
+        planVersion,
         blockIndex,
         startedAt,
       },
@@ -215,7 +220,7 @@ export async function upsertProfile(
       existing.activeCycleId = newCycleId();
       existing.enrolledAt = new Date();
     }
-    await existing.save();
+    // Record the cycle first: a profile must never point at a cycle that doesn't exist yet
     await ensureCycleRecord(
       userId,
       existing.activeCycleId,
@@ -224,22 +229,20 @@ export async function upsertProfile(
       existing.enrolledAt,
       await nextBlockIndex(userId, existing.programSlug),
     );
+    await existing.save();
   } else {
-    const created = await Profile.create({
+    const activeCycleId = newCycleId();
+    const equipmentTier = input.equipmentTier ?? "home";
+    const enrolledAt = new Date();
+    await ensureCycleRecord(userId, activeCycleId, input.programSlug, equipmentTier, enrolledAt);
+    await Profile.create({
       userId,
       heightCm: input.heightCm,
-      equipmentTier: input.equipmentTier ?? "home",
+      equipmentTier,
       programSlug: input.programSlug,
-      activeCycleId: newCycleId(),
-      enrolledAt: new Date(),
+      activeCycleId,
+      enrolledAt,
     });
-    await ensureCycleRecord(
-      userId,
-      created.activeCycleId,
-      created.programSlug,
-      created.equipmentTier ?? "home",
-      created.enrolledAt,
-    );
   }
   if (input.weightKg != null) {
     await WeightEntry.create({ userId, kg: input.weightKg, loggedAt: new Date() });
@@ -256,21 +259,22 @@ export type CycleOutcome =
 export async function startCycle(
   userId: string,
   programSlug?: string,
+  equipmentTier?: EquipmentTierValue,
 ): Promise<CycleOutcome> {
   await connectDB();
   const profile = await Profile.findOne({ userId });
   if (!profile) return { error: "No profile.", status: 401 as const };
-  const tier = profile.equipmentTier ?? "home";
+  const tier = equipmentTier ?? profile.equipmentTier ?? "home";
   const targetSlug = programSlug ?? profile.programSlug;
   const program = getProgramPinned(PLAN_VERSION, targetSlug, tier);
   if (!program) {
-    return { error: "Unknown program.", status: 400 as const };
+    return { error: "That program isn't available with this equipment.", status: 400 as const };
   }
   const blockIndex = await nextBlockIndex(userId, targetSlug);
   profile.activeCycleId = newCycleId();
+  profile.equipmentTier = tier;
   if (programSlug) profile.programSlug = programSlug;
   profile.enrolledAt = new Date();
-  await profile.save();
   await ensureCycleRecord(
     userId,
     profile.activeCycleId,
@@ -279,6 +283,7 @@ export async function startCycle(
     profile.enrolledAt,
     blockIndex,
   );
+  await profile.save();
   return {
     ok: true as const,
     cycleId: profile.activeCycleId,
@@ -328,7 +333,7 @@ export async function completeDay(
   await connectDB();
   const profile = await Profile.findOne({ userId });
   if (!profile) return { error: "No profile.", status: 401 };
-  const { program, planVersion, tier, blockIndex } = await resolveActivePlan({
+  const { program, tier, blockIndex } = await resolveActivePlan({
     programSlug: profile.programSlug,
     equipmentTier: profile.equipmentTier,
     activeCycleId: profile.activeCycleId,
@@ -425,7 +430,7 @@ export async function completeDay(
           cycleId: nextCycleId,
           programSlug: profile.programSlug,
           equipmentTier: tier,
-          planVersion,
+          planVersion: PLAN_VERSION,
           blockIndex: nextBlock,
           startedAt: log.completedAt,
         },

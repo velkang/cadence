@@ -9,11 +9,11 @@ import {
   resolveDay,
   dayDurationLabel,
 } from "@/lib/programs";
-import { exercises, getExercise } from "@bryllim/workout-guide";
+import { exercises } from "@bryllim/workout-guide";
 import { movementOf, PATTERNS, type Pattern } from "@/lib/patterns";
-import { equipmentForTier, type EquipmentTier } from "@/lib/catalog";
+import { allExercises, equipmentForTier, getExercise, type EquipmentTier } from "@/lib/catalog";
 
-const TIERS: EquipmentTier[] = ["none", "home"];
+const TIERS: EquipmentTier[] = ["none", "dumbbells", "home"];
 
 function workouts(p: ReturnType<typeof getProgram> & object) {
   return p.days.filter((d): d is Extract<typeof d, { kind: "workout" }> => d.kind === "workout");
@@ -114,7 +114,7 @@ describe("block shape", () => {
 
 describe("prescription quality", () => {
   it("every workout day has a nonempty prescription of valid, tier-legal slugs", () => {
-    const slugs = new Set(exercises.map((e) => e.slug));
+    const slugs = new Set(allExercises.map((e) => e.slug));
     for (const tier of TIERS) {
       const allowed = equipmentForTier(tier);
       for (const s of programSummary(tier)) {
@@ -165,6 +165,8 @@ describe("prescription quality", () => {
   it("no exercise repeats within a two-day window where pools allow", () => {
     for (const tier of TIERS) {
       for (const s of programSummary(tier)) {
+        // Repeats its main lifts on purpose, so weights can be compared
+        if (s.slug === "dumbbell-line") continue;
         const p = getProgram(s.slug, tier)!;
         const ws = workouts(p);
         for (let i = 2; i < ws.length; i++) {
@@ -261,7 +263,7 @@ describe("tier feasibility matrix", () => {
     }
   });
 
-  it("branch line is pure bodyweight and identical at both tiers", () => {
+  it("branch line is pure bodyweight and identical with no equipment and a home gym", () => {
     expect(getProgram("branch-line", "none")).toEqual(getProgram("branch-line", "home"));
     for (const tier of TIERS) {
       const p = getProgram("branch-line", tier)!;

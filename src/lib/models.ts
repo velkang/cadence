@@ -1,8 +1,9 @@
 import mongoose, { Schema, type Model, type Types } from "mongoose";
 import { connectDB } from "./db";
+import { EQUIPMENT_TIERS, type EquipmentTier } from "./equipment";
 import { MAX_LOG_REPS, MAX_LOG_WEIGHT_KG, type SetLog } from "./set-logs";
 
-export type EquipmentTierValue = "none" | "home";
+export type EquipmentTierValue = EquipmentTier;
 
 export interface ProfileDoc {
   _id: Types.ObjectId;
@@ -65,7 +66,7 @@ const ProfileSchema = new Schema<ProfileDoc>(
   {
     userId: { type: String, required: true, unique: true, index: true },
     heightCm: { type: Number, required: true, min: 100, max: 250 },
-    equipmentTier: { type: String, enum: ["none", "home"], required: true, default: "home" },
+    equipmentTier: { type: String, enum: EQUIPMENT_TIERS, required: true, default: "home" },
     programSlug: { type: String, required: true },
     activeCycleId: { type: String, required: true },
     enrolledAt: { type: Date, required: true },
@@ -87,7 +88,7 @@ const ProgramCycleSchema = new Schema<ProgramCycleDoc>(
     userId: { type: String, required: true, index: true },
     cycleId: { type: String, required: true, unique: true, index: true },
     programSlug: { type: String, required: true },
-    equipmentTier: { type: String, enum: ["none", "home"], required: true, default: "home" },
+    equipmentTier: { type: String, enum: EQUIPMENT_TIERS, required: true, default: "home" },
     planVersion: { type: Number, required: true, default: 1 },
     blockIndex: { type: Number, required: true, min: 1, default: 1 },
     startedAt: { type: Date, required: true },

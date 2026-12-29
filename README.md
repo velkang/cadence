@@ -55,12 +55,17 @@ pnpm test   # set MONGODB_URI to include integration tests
 
 ## How programs work
 
-- Five lines: Core Line (abs), Lower Line (legs), Press Line (chest), The Network
-  (full body), and Branch Line (bodyweight-only, runs anywhere). Each is a
+- Six lines: Core Line (abs), Lower Line (legs), Press Line (chest), The Network
+  (full body), Branch Line (bodyweight-only, runs anywhere), and Dumbbell Line (three
+  full-body sessions a week, no bench). Each is a
   deterministic 28-day block generated from the exercise catalog.
-- **Equipment tiers**: onboarding asks once — no equipment, or home basics
-  (dumbbells, bands, pull-up bar, bench…). Lines regenerate from the tier's pool;
-  home-only lines are hidden below their minimum tier.
+- **Equipment tiers**: onboarding asks once — no equipment, dumbbells
+  only, or a home gym (dumbbells, bands, pull-up bar, bench…). Lines regenerate from
+  the tier's pool and are hidden below their minimum tier. Changing equipment on the
+  Programs page closes the current block and starts a new one.
+- **Dumbbell Line** names its exercises in `src/lib/dumbbell-line.ts` instead of drawing
+  from pools: main lifts stay fixed for a block so loads can be compared, and only
+  accessories rotate weekly. It also sets its own rest times (60–120s).
 - **Engineered sessions**: every exercise is classified by movement pattern
   (squat, hinge, lunge, push-h/v, pull-h/v, thrust, core, arms, raise, calf,
   carry) and class (compound/isolation). Day templates fill ordered slots — main
@@ -78,11 +83,11 @@ pnpm test   # set MONGODB_URI to include integration tests
   per slot where the pool allows), a re-roll button, veg and prep-time tags, and
   a plate-math guide scaled from your latest weight (protein 1.6–2.0 g/kg,
   carbs banded by session type). Guidance only — never goal or target framing.
-- Days are workouts (muscle focus + 4–6 prescribed exercises with sets/reps/durations)
+- Days are workouts (muscle focus + 4–7 prescribed exercises with sets/reps/durations)
   or rest. Progression is server-enforced: only the active cycle's current day can be
   completed; submitted exercises must match that day's prescription; planned sets are
   server-owned. Active cycles are pinned to the plan version and tier they started on,
-  so engine upgrades never move goalposts mid-block.
+  so engine upgrades never move goalposts mid-block; the next block picks up the latest version.
 - Completions are `completed` (all sets) or `partial` (some sets). Zero-set workouts are rejected.
 
 ## Production checklist
