@@ -10,6 +10,7 @@ import {
   completeDay,
   startCycle,
   getProgress,
+  getActiveDayLog,
 } from "@/lib/repo";
 import { Profile, WeightEntry, DayLog, ProgramCycle } from "@/lib/models";
 import { getProgram, DAYS_PER_BLOCK } from "@/lib/programs";
@@ -133,6 +134,29 @@ describe.skipIf(!URI)("service integration", () => {
       firstWorkout.exercises.map((e) => ({ slug: e.slug, setsDone: 1 })),
     );
     expect(partialSets).toMatchObject({ ok: true, status: "partial" });
+  });
+
+  it("saves per-set weight and reps, dropping logs beyond the sets done", async () => {
+    const id = d();
+    await upsertProfile(id, { heightCm: 175, programSlug: "press-line" });
+    const results = await fullWorkoutResults("press-line", 0);
+    const [first, ...others] = results;
+    const submitted = [
+      {
+        ...first,
+        setsDone: 1,
+        sets: [
+          { setNumber: 1, reps: 8, weightKg: 42.5 },
+          { setNumber: 2, reps: 6 },
+        ],
+      },
+      ...others,
+    ];
+    expect(await completeDay(id, 0, submitted)).toMatchObject({ ok: true, status: "partial" });
+
+    const log = await getActiveDayLog(id, 0);
+    expect(log?.results[0].sets).toEqual([{ setNumber: 1, reps: 8, weightKg: 42.5 }]);
+    expect(log?.results[1].sets).toEqual([]);
   });
 
   it("records rest days with empty results", async () => {

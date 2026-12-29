@@ -1,6 +1,7 @@
 import { apiUserId, jsonError, sameOrigin } from "@/lib/session";
 import { completeDay } from "@/lib/repo";
 import { DAYS_PER_BLOCK } from "@/lib/programs";
+import { parseSubmittedResults } from "@/lib/set-logs";
 
 export const dynamic = "force-dynamic";
 
@@ -14,12 +15,8 @@ export async function POST(request: Request) {
   if (!Number.isInteger(dayIndex) || dayIndex < 0 || dayIndex >= DAYS_PER_BLOCK) {
     return jsonError(`dayIndex must be 0–${DAYS_PER_BLOCK - 1}.`, 400);
   }
-  const results = Array.isArray(body?.results)
-    ? body.results.slice(0, 12).map((r: { slug?: unknown; setsDone?: unknown }) => ({
-        slug: String(r?.slug ?? "").slice(0, 120),
-        setsDone: Number(r?.setsDone) || 0,
-      }))
-    : [];
+  const results = parseSubmittedResults(body?.results);
+  if (!results) return jsonError("Logged weight or reps are out of range.", 400);
 
   const outcome = await completeDay(userId, dayIndex, results);
   if ("error" in outcome) return jsonError(outcome.error, outcome.status);

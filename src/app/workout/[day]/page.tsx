@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/identity";
 import { getActiveDayLog, getState, getActiveProgram } from "@/lib/repo";
 import { resolveDay, DAYS_PER_BLOCK, type WorkoutDay } from "@/lib/programs";
 import { exerciseDescription } from "@/lib/descriptions";
+import { formatSetLog } from "@/lib/set-logs";
 import { getWarmupForFocus } from "@/lib/warmups";
 import { getExercise } from "@bryllim/workout-guide";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
@@ -54,6 +55,11 @@ function CompletedWorkout({
                 <p className="tnum label-mono mt-0.5 text-ink-2">
                   {result?.setsDone ?? 0} of {result?.setsPlanned ?? exercise.sets} sets completed
                 </p>
+                {result && result.sets.length > 0 && (
+                  <p className="tnum mt-1 font-mono text-xs text-ink">
+                    {result.sets.map(formatSetLog).join(" · ")}
+                  </p>
+                )}
                 <p className="mt-1 text-xs leading-snug text-ink-2">
                   {desc}
                 </p>

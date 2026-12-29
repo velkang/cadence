@@ -15,6 +15,7 @@ import {
   IconPlus,
 } from "./icons";
 import { soundFx } from "@/lib/audio-cues";
+import { formatSetLog, parseSetEntry, type SetLog } from "@/lib/set-logs";
 import type { WarmupItem } from "@/lib/warmups";
 
 export type PlayerExercise = {
@@ -26,11 +27,6 @@ export type PlayerExercise = {
   sets: number;
   reps?: number;
   seconds?: number;
-};
-
-export type SetLog = {
-  reps: number;
-  weightKg?: number;
 };
 
 function fmt(s: number): string {
@@ -72,12 +68,14 @@ export function WorkoutPlayer({
   const [showLogSheet, setShowLogSheet] = useState(false);
   const [currentKg, setCurrentKg] = useState<string>("");
   const [currentReps, setCurrentReps] = useState<string>("");
+  const [entryError, setEntryError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const currentWarmup = warmups[warmupIdx];
   const ex = exercises[exIdx];
   const completed = done[ex?.slug] ?? 0;
+  const setsRemaining = completed < (ex?.sets ?? 0);
   const restActive = rest != null;
 
   // Sound preference on mount
@@ -148,6 +146,7 @@ export function WorkoutPlayer({
           results: exercises.map((e) => ({
             slug: e.slug,
             setsDone: done[e.slug] ?? 0,
+            sets: setDetails[e.slug] ?? [],
           })),
         }),
       });
@@ -158,31 +157,46 @@ export function WorkoutPlayer({
       }
       router.push("/");
     });
-  }, [dayIndex, done, exercises, router]);
+  }, [dayIndex, done, exercises, router, setDetails]);
+
+  // Load entries belong to one exercise, so they never carry over to the next
+  const goToExercise = useCallback((idx: number) => {
+    setExIdx(idx);
+    setActiveFrame(undefined);
+    setCycling(true);
+    setCurrentKg("");
+    setCurrentReps("");
+    setEntryError(null);
+    setError(null);
+  }, []);
 
   const landSet = useCallback(() => {
     if (!ex) return;
     if (completed >= ex.sets) {
       if (exIdx < exercises.length - 1) {
-        setExIdx((i) => i + 1);
+        goToExercise(exIdx + 1);
         setRest(null);
-        setActiveFrame(undefined);
-        setCycling(true);
       } else {
         finish();
       }
       return;
     }
     const next = completed + 1;
+    const entry = parseSetEntry(next, currentKg, currentReps, ex.reps);
+    if (!entry.ok) {
+      setEntryError(entry.error);
+      setShowLogSheet(true);
+      return;
+    }
+    const { log } = entry;
+    setEntryError(null);
     setDone((d) => ({ ...d, [ex.slug]: next }));
 
     // Record optional set log if entered
-    if (currentKg || currentReps) {
-      const kg = currentKg ? parseFloat(currentKg) : undefined;
-      const reps = currentReps ? parseInt(currentReps, 10) : ex.reps ?? 10;
+    if (log) {
       setSetDetails((prev) => ({
         ...prev,
-        [ex.slug]: [...(prev[ex.slug] ?? []), { reps, weightKg: kg }],
+        [ex.slug]: [...(prev[ex.slug] ?? []), log],
       }));
     }
 
@@ -194,7 +208,7 @@ export function WorkoutPlayer({
     } else {
       setRest(null);
     }
-  }, [completed, currentKg, currentReps, ex, exIdx, exercises.length, finish]);
+  }, [completed, currentKg, currentReps, ex, exIdx, exercises.length, finish, goToExercise]);
 
   function resetSets() {
     if (!ex) return;
@@ -216,21 +230,17 @@ export function WorkoutPlayer({
         }
       } else if (e.code === "ArrowRight") {
         if (phase === "workout" && exIdx < exercises.length - 1) {
-          setExIdx((i) => i + 1);
-          setActiveFrame(undefined);
-          setCycling(true);
+          goToExercise(exIdx + 1);
         }
       } else if (e.code === "ArrowLeft") {
         if (phase === "workout" && exIdx > 0) {
-          setExIdx((i) => i - 1);
-          setActiveFrame(undefined);
-          setCycling(true);
+          goToExercise(exIdx - 1);
         }
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [exIdx, exercises.length, landSet, phase]);
+  }, [exIdx, exercises.length, goToExercise, landSet, phase]);
 
   // ==================== PHASE 1: PRE-WORKOUT DYNAMIC MOBILITY ====================
   if (phase === "warmup" && currentWarmup) {
@@ -511,26 +521,28 @@ export function WorkoutPlayer({
         {/* Optional Weight & Rep Logging Section */}
         <div className="border-t border-hairline px-4 py-3 bg-paper/30">
           <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setShowLogSheet((s) => !s)}
-              className="label-mono inline-flex items-center gap-1 text-ink-2 underline decoration-hairline hover:text-ink"
-            >
-              <IconPlus size={12} />
-              {showLogSheet ? "Hide set load log" : "Log load / weight (optional)"}
-            </button>
+            {setsRemaining && (
+              <button
+                type="button"
+                onClick={() => setShowLogSheet((s) => !s)}
+                className="label-mono inline-flex items-center gap-1 text-ink-2 underline decoration-hairline hover:text-ink"
+              >
+                <IconPlus size={12} />
+                {showLogSheet ? "Hide set load log" : "Log load / weight (optional)"}
+              </button>
+            )}
             {(setDetails[ex?.slug ?? ""] ?? []).length > 0 && (
               <span className="label-mono text-[11px] text-ink">
-                Logged: {(setDetails[ex?.slug ?? ""] ?? []).map((s, i) => `S${i+1}: ${s.weightKg ? `${s.weightKg}kg × ` : ""}${s.reps}`).join(" · ")}
+                Logged: {(setDetails[ex?.slug ?? ""] ?? []).map(formatSetLog).join(" · ")}
               </span>
             )}
           </div>
 
-          {showLogSheet && (
+          {showLogSheet && setsRemaining && (
             <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-hairline pt-3">
               <div className="flex items-center gap-2">
                 <label htmlFor="set-weight" className="label-mono text-[11px] text-ink-2">
-                  Weight:
+                  Set {completed + 1} weight:
                 </label>
                 <div className="flex items-stretch border border-hairline-strong bg-card">
                   <input
@@ -556,10 +568,15 @@ export function WorkoutPlayer({
                   inputMode="numeric"
                   value={currentReps}
                   onChange={(e) => setCurrentReps(e.target.value)}
-                  placeholder={String(ex?.reps ?? 10)}
+                  placeholder={ex?.reps ? String(ex.reps) : "—"}
                   className="tnum w-16 border border-hairline-strong bg-card px-2 py-1 font-mono text-sm"
                 />
               </div>
+              {entryError && (
+                <p role="alert" className="w-full font-mono text-xs text-signal">
+                  {entryError}
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -696,11 +713,7 @@ export function WorkoutPlayer({
       >
         <button
           type="button"
-          onClick={() => {
-            setExIdx((i) => Math.max(0, i - 1));
-            setActiveFrame(undefined);
-            setCycling(true);
-          }}
+          onClick={() => goToExercise(Math.max(0, exIdx - 1))}
           disabled={exIdx === 0}
           className="press label-mono border border-hairline-strong bg-card px-4 py-3 text-ink disabled:opacity-40 hover:bg-hairline/10"
         >
@@ -723,11 +736,7 @@ export function WorkoutPlayer({
         {exIdx < exercises.length - 1 ? (
           <button
             type="button"
-            onClick={() => {
-              setExIdx((i) => Math.min(exercises.length - 1, i + 1));
-              setActiveFrame(undefined);
-              setCycling(true);
-            }}
+            onClick={() => goToExercise(Math.min(exercises.length - 1, exIdx + 1))}
             className="press label-mono inline-flex items-center gap-1.5 border border-hairline-strong bg-card px-4 py-3 text-ink hover:bg-hairline/10"
           >
             Next <IconArrowRight size={13} />

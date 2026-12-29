@@ -1,5 +1,6 @@
 import mongoose, { Schema, type Model, type Types } from "mongoose";
 import { connectDB } from "./db";
+import { MAX_LOG_REPS, MAX_LOG_WEIGHT_KG, type SetLog } from "./set-logs";
 
 export type EquipmentTierValue = "none" | "home";
 
@@ -42,6 +43,7 @@ export interface SetResult {
   slug: string;
   setsDone: number;
   setsPlanned: number;
+  sets?: SetLog[];
 }
 
 export type DayStatus = "completed" | "partial";
@@ -94,11 +96,21 @@ const ProgramCycleSchema = new Schema<ProgramCycleDoc>(
   { timestamps: true },
 );
 
+const SetLogSchema = new Schema<SetLog>(
+  {
+    setNumber: { type: Number, required: true, min: 1 },
+    reps: { type: Number, min: 1, max: MAX_LOG_REPS },
+    weightKg: { type: Number, min: 0, max: MAX_LOG_WEIGHT_KG },
+  },
+  { _id: false },
+);
+
 const SetResultSchema = new Schema<SetResult>(
   {
     slug: String,
     setsDone: Number,
     setsPlanned: Number,
+    sets: { type: [SetLogSchema], default: [] },
   },
   { _id: false },
 );

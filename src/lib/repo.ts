@@ -7,7 +7,9 @@ import {
   ProgramCycle,
   type ProfileDoc,
   type EquipmentTierValue,
+  type SetResult,
 } from "./models";
+import type { SetLog } from "./set-logs";
 import {
   PLAN_VERSION,
   getProgramPinned,
@@ -316,7 +318,7 @@ export type CompleteOutcome =
       nextBlockIndex?: number;
     };
 
-type SubmittedSet = { slug: string; setsDone: number };
+type SubmittedSet = { slug: string; setsDone: number; sets?: SetLog[] };
 
 export async function completeDay(
   userId: string,
@@ -363,7 +365,7 @@ export async function completeDay(
   }
 
   const day = resolveDay(program, dayIndex);
-  let finalResults: { slug: string; setsDone: number; setsPlanned: number }[] = [];
+  let finalResults: SetResult[] = [];
   let dayStatus: "completed" | "partial";
 
   if (day.kind === "rest") {
@@ -383,7 +385,9 @@ export async function completeDay(
       const sub = submitted.find((r) => r.slug === e.slug);
       const planned = e.sets;
       const raw = Math.floor(Number(sub?.setsDone ?? 0));
-      return { slug: e.slug, setsDone: Math.max(0, Math.min(planned, raw)), setsPlanned: planned };
+      const setsDone = Math.max(0, Math.min(planned, raw));
+      const sets = (sub?.sets ?? []).filter((log) => log.setNumber <= setsDone);
+      return { slug: e.slug, setsDone, setsPlanned: planned, sets };
     });
     const any = finalResults.some((r) => r.setsDone > 0);
     if (!any) {
@@ -461,6 +465,13 @@ export async function getActiveDayLog(userId: string, dayIndex: number) {
       slug: result.slug,
       setsDone: result.setsDone,
       setsPlanned: result.setsPlanned,
+      sets: (result.sets ?? []).map(
+        ({ setNumber, reps, weightKg }): SetLog => ({
+          setNumber,
+          ...(reps != null && { reps }),
+          ...(weightKg != null && { weightKg }),
+        }),
+      ),
     })),
   };
 }
