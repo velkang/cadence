@@ -13,8 +13,6 @@
   --hairline: rgba(20, 24, 28, 0.16);
   --hairline-strong: rgba(20, 24, 28, 0.32);
   --board-line: rgba(242, 243, 240, 0.14);
-  /* The far arm and leg in exercise diagrams */
-  --figure-far: #8b9299;
 }
 
 .dark,
@@ -29,7 +27,6 @@
   --hairline: rgba(240, 242, 238, 0.14);
   --hairline-strong: rgba(240, 242, 238, 0.28);
   --board-line: rgba(240, 242, 238, 0.14);
-  --figure-far: #6a737c;
 }
 
 @theme inline {
@@ -44,7 +41,6 @@
   --color-hairline: var(--hairline);
   --color-hairline-strong: var(--hairline-strong);
   --color-board-line: var(--board-line);
-  --color-figure-far: var(--figure-far);
   --font-sans: var(--font-archivo);
   --font-mono: var(--font-spline);
 }

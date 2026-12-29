@@ -1,44 +1,37 @@
 import type { ReactNode } from "react";
 import type { Diagram } from "@/lib/diagrams";
-import { FLOOR, type Figure, type Point } from "@/lib/diagrams/rig";
+import { FLOOR, middle, type Figure, type Point } from "@/lib/diagrams/rig";
 import type { Grip } from "@/lib/diagrams/types";
+import { BodyDrawing, FarArm, Fist } from "./body-drawing";
 
 export const at = (points: readonly Point[]) => points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
 /** Browsers and servers can differ in the last decimals, so coordinates are rounded. */
 const round = (n: number) => Number(n.toFixed(2));
-export const middle = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 
-/** Every limb gets a card-coloured edge, so crossing limbs stay readable. */
-function Stroke({ points, width, far }: { points: readonly Point[]; width: number; far?: boolean }) {
-  const common = { points: at(points), fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const;
-  return (
-    <>
-      <polyline {...common} className="stroke-card" strokeWidth={width + 3} />
-      <polyline {...common} className={far ? "stroke-figure-far" : "stroke-ink"} strokeWidth={width} />
-    </>
-  );
-}
+const GHOST = { className: "fill-none stroke-signal", strokeWidth: 1.5, strokeDasharray: "2.5 2.5" };
+const SOLID = { className: "fill-card stroke-signal", strokeWidth: 1.6, strokeLinejoin: "round" } as const;
 
+/** An outlined dumbbell, seen from its end or from the side. */
 export function Dumbbell({ center, angle, ghost }: { center: Point; angle: Grip["angle"]; ghost?: boolean }) {
   const [x, y] = center.map(round);
   if (angle === "end") {
     return ghost ? (
-      <circle cx={x} cy={y} r={7.5} className="fill-none stroke-signal" strokeWidth={1.5} strokeDasharray="2.5 2.5" />
+      <circle cx={x} cy={y} r={7.5} {...GHOST} />
     ) : (
       <g>
-        <circle cx={x} cy={y} r={8} className="fill-signal stroke-card" strokeWidth={1.5} />
-        <circle cx={x} cy={y} r={2.5} className="fill-card" />
+        <circle cx={x} cy={y} r={7.6} {...SOLID} />
+        <circle cx={x} cy={y} r={5} className="fill-none stroke-signal" strokeWidth={0.8} />
+        <circle cx={x} cy={y} r={1.8} className="fill-signal" />
       </g>
     );
   }
-  const plate = ghost
-    ? { className: "fill-none stroke-signal", strokeWidth: 1.5, strokeDasharray: "2.5 2.5" }
-    : { className: "fill-signal stroke-card", strokeWidth: 1 };
+  const plate = ghost ? GHOST : SOLID;
   return (
     <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${round(angle)})`}>
-      {!ghost && <path d="M-9 0H9" className="stroke-signal" strokeWidth={4} />}
-      <rect x={-13} y={-7} width={7} height={14} rx={2} {...plate} />
-      <rect x={6} y={-7} width={7} height={14} rx={2} {...plate} />
+      {!ghost && <rect x={-7} y={-1.6} width={14} height={3.2} {...SOLID} strokeWidth={1.2} />}
+      <rect x={-13} y={-7} width={6.5} height={14} rx={2} {...plate} />
+      <rect x={6.5} y={-7} width={6.5} height={14} rx={2} {...plate} />
+      {!ghost && <path d="M-10.8 -4.5V4.5M10.8 -4.5V4.5" className="stroke-signal" strokeWidth={0.8} />}
     </g>
   );
 }
@@ -58,13 +51,13 @@ export function FigureDrawing({ figure, front, grip, prop, children }: {
   children?: ReactNode;
 }) {
   const weights = gripPoints(figure, grip);
-  const leg = (i: 0 | 1) => (
-    <Stroke points={[...figure.legs[i], figure.toes[i]]} width={8} far={!front && i === 1} />
-  );
-  const arm = (i: 0 | 1) => (
-    <Stroke points={[...figure.arms[i], figure.hands[i]]} width={6.5} far={!front && i === 1} />
-  );
-  const torso: readonly Point[] = [figure.shoulder, figure.hip];
+  const sideOf = (i: 0 | 1) => (front && i === 0 ? -1 : 1);
+  const free = grip.hold === "near";
+  // Seen end-on, the plate hides the hand behind it, unless the wrist is what moves.
+  const wristBends = Math.hypot(figure.hands[0][0] - figure.arms[0][2][0], figure.hands[0][1] - figure.arms[0][2][1]) > 1;
+  const showsHand = (i: 0 | 1) => grip.angle !== "end" || wristBends || (free && i === 1);
+  const fist = (i: 0 | 1) =>
+    showsHand(i) && <Fist limb={figure.arms[i]} hand={figure.hands[i]} side={sideOf(i)} far={!front && i === 1} />;
   return (
     <>
         <path d={`M8 ${FLOOR + 1.5}H152`} className="stroke-hairline-strong" strokeWidth={2} />
@@ -78,27 +71,17 @@ export function FigureDrawing({ figure, front, grip, prop, children }: {
             strokeWidth={3}
           />
         )}
-        {!front && arm(1)}
+        {!front && !free && <FarArm figure={figure} />}
         {!front && grip.hold === "each" && <Dumbbell center={weights[1]} angle={grip.angle} />}
-        {leg(1)}
-        {leg(0)}
-        {front ? (
-          <path
-            d={`M${at([[figure.shoulder[0] - 14, figure.shoulder[1] - 1]])} L${at([[figure.shoulder[0] + 14, figure.shoulder[1] - 1]])} L${at([[figure.hip[0] + 8, figure.hip[1]]])} L${at([[figure.hip[0] - 8, figure.hip[1]]])}Z`}
-            className="fill-ink stroke-ink"
-            strokeWidth={6}
-            strokeLinejoin="round"
-          />
-        ) : (
-          <Stroke points={torso} width={15} />
-        )}
-        <circle cx={round(figure.head[0])} cy={round(figure.head[1])} r={9} className="fill-ink stroke-card" strokeWidth={1.5} />
-        {front && arm(1)}
-        {arm(0)}
+        {(front ? free : !free) && fist(1)}
+        <BodyDrawing figure={figure} front={front} farArm={free && !front && <><FarArm figure={figure} />{fist(1)}</>} />
         {children}
+        {wristBends && fist(0)}
         {(front || grip.hold !== "each" ? weights : weights.slice(0, 1)).map((point, i) => (
           <Dumbbell key={i} center={point} angle={grip.angle} />
         ))}
+        {front && !free && fist(1)}
+        {!wristBends && fist(0)}
     </>
   );
 }

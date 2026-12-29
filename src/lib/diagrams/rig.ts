@@ -51,6 +51,8 @@ export type Figure = {
   toes: readonly [Point, Point];
 };
 
+export const middle = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
 function along([x, y]: Point, deg: number, length: number): Point {
