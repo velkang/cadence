@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
+import mongoose from "mongoose";
 import { connectDB, disconnectDB } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import {
@@ -18,6 +19,7 @@ import { getProgram, getProgramPinned, DAYS_PER_BLOCK, PLAN_VERSION } from "@/li
 
 const URI = process.env.MONGODB_URI;
 const createdDeviceIds: string[] = [];
+const createdAuthEmails: string[] = [];
 
 const d = () => {
   const id = `test-${randomUUID()}`;
@@ -32,35 +34,38 @@ async function fullWorkoutResults(programSlug: string, dayIndex: number, blockIn
   return day.exercises.map((e) => ({ slug: e.slug, setsDone: e.sets }));
 }
 
+/** Finds users by email so a sign-up that fails halfway is removed too. */
+async function removeAuthRecords(emails: string[]) {
+  const { db } = mongoose.connection;
+  if (!db || emails.length === 0) return;
+  const users = await db.collection("user").find({ email: { $in: emails } }).toArray();
+  // Stored as ObjectIds: searching for their string form finds nothing
+  const ids = users.map((user) => user._id);
+  const { deletedCount: accounts } = await db.collection("account").deleteMany({ userId: { $in: ids } });
+  await db.collection("session").deleteMany({ userId: { $in: ids } });
+  await db.collection("user").deleteMany({ _id: { $in: ids } });
+  // If the id format ever changes, fail here instead of quietly leaving records behind
+  expect(accounts).toBe(ids.length);
+}
+
 describe.skipIf(!URI)("service integration", () => {
   beforeAll(async () => {
     await connectDB();
   });
 
   afterAll(async () => {
-    const db = (await import("mongoose")).default.connection.db;
-    if (db) {
+    try {
+      const created = { userId: { $in: createdDeviceIds } };
       await Promise.all([
-        Profile.deleteMany({ userId: { $in: createdDeviceIds } }),
-        WeightEntry.deleteMany({ userId: { $in: createdDeviceIds } }),
-        DayLog.deleteMany({ userId: { $in: createdDeviceIds } }),
-        ProgramCycle.deleteMany({ userId: { $in: createdDeviceIds } }),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (db.collection("user") as any).deleteMany({ _id: { $in: createdDeviceIds } }),
-        db.collection("user").deleteMany({ email: { $regex: "@test\\.dev" } }),
-        db.collection("session").deleteMany({ userId: { $in: createdDeviceIds } }),
-        db.collection("account").deleteMany({ userId: { $in: createdDeviceIds } }),
-        db.collection("verification").deleteMany({ identifier: { $regex: "@test\\.dev" } }),
+        Profile.deleteMany(created),
+        WeightEntry.deleteMany(created),
+        DayLog.deleteMany(created),
+        ProgramCycle.deleteMany(created),
       ]);
-    } else {
-      await Promise.all([
-        Profile.deleteMany({ userId: { $in: createdDeviceIds } }),
-        WeightEntry.deleteMany({ userId: { $in: createdDeviceIds } }),
-        DayLog.deleteMany({ userId: { $in: createdDeviceIds } }),
-        ProgramCycle.deleteMany({ userId: { $in: createdDeviceIds } }),
-      ]);
+      await removeAuthRecords(createdAuthEmails);
+    } finally {
+      await disconnectDB();
     }
-    await disconnectDB();
   });
 
   it("onboards a profile and reports active state", async () => {
@@ -341,12 +346,12 @@ describe.skipIf(!URI)("service integration", () => {
   it("registers a user through better-auth and issues a session token", async () => {
     const auth = await getAuth();
     const email = `auth-${randomUUID()}@test.dev`;
+    createdAuthEmails.push(email);
     const res = await auth.api.signUpEmail({
       body: { email, password: "long-enough-passphrase", name: "Smoke" },
     });
-    expect(res.user?.id).toBeTruthy();
+    expect(res.user.id).toBeTruthy();
     expect(res.token).toBeTruthy();
-    createdDeviceIds.push(res.user.id);
   });
 
   it("advances the line's block index on each restart", async () => {
