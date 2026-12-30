@@ -6,6 +6,7 @@ import {
   type SetResult,
 } from "./models";
 import type { SetLog } from "./set-logs";
+import { latestWeights } from "./dumbbell-loads";
 import {
   FIRST_PLAN_VERSION,
   PLAN_VERSION,
@@ -22,7 +23,7 @@ export type CycleStatus = "onboarding" | "active" | "complete";
 export type ServiceState = {
   status: CycleStatus;
   profile: {
-    heightCm: number;
+    heightCm: number | null;
     equipmentTier: EquipmentTierValue;
     programSlug: string;
     enrolledAt: string;
@@ -123,7 +124,7 @@ export async function getState(userId: string | null): Promise<ServiceState> {
   return {
     status: deriveCycleStatus(logs.length),
     profile: {
-      heightCm: profile.heightCm,
+      heightCm: profile.heightCm ?? null,
       equipmentTier: profile.equipmentTier ?? "home",
       programSlug: profile.programSlug,
       enrolledAt: profile.enrolledAt.toISOString(),
@@ -201,7 +202,7 @@ async function nextBlockIndex(userId: string, programSlug: string): Promise<numb
 export async function upsertProfile(
   userId: string,
   input: {
-    heightCm: number;
+    heightCm?: number | null;
     programSlug: string;
     equipmentTier?: EquipmentTierValue;
     weightKg?: number | null;
@@ -210,7 +211,7 @@ export async function upsertProfile(
   const { Profile, WeightEntry } = await getModels();
   const existing = await Profile.findOne({ userId });
   if (existing) {
-    existing.heightCm = input.heightCm;
+    if (input.heightCm != null) existing.heightCm = input.heightCm;
     if (input.equipmentTier && input.equipmentTier !== existing.equipmentTier) {
       existing.equipmentTier = input.equipmentTier;
     }
@@ -236,7 +237,7 @@ export async function upsertProfile(
     await ensureCycleRecord(userId, activeCycleId, input.programSlug, equipmentTier, enrolledAt);
     await Profile.create({
       userId,
-      heightCm: input.heightCm,
+      ...(input.heightCm != null && { heightCm: input.heightCm }),
       equipmentTier,
       programSlug: input.programSlug,
       activeCycleId,
@@ -321,6 +322,9 @@ export type CompleteOutcome =
       blockCompleted?: boolean;
       nextBlockIndex?: number;
     };
+
+/** Enough to cover several blocks of any exercise. */
+const RECENT_WEIGHED_WORKOUTS = 60;
 
 type SubmittedSet = { slug: string; setsDone: number; sets?: SetLog[] };
 
@@ -478,6 +482,20 @@ export async function getActiveDayLog(userId: string, dayIndex: number) {
       ),
     })),
   };
+}
+
+/** The weight last used for each of these exercises, across every block. */
+export async function getLastWeights(userId: string, slugs: readonly string[]): Promise<Record<string, number>> {
+  const { DayLog } = await getModels();
+  const logs = await DayLog.find({
+    userId,
+    results: { $elemMatch: { slug: { $in: slugs }, "sets.weightKg": { $gt: 0 } } },
+  })
+    .sort({ completedAt: -1 })
+    .limit(RECENT_WEIGHED_WORKOUTS)
+    .select({ results: 1 })
+    .lean();
+  return latestWeights(logs);
 }
 
 export async function getProgress(userId: string | null) {

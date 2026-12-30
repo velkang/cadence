@@ -1,12 +1,13 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { requireUser } from "@/lib/identity";
-import { getActiveDayLog, getState, getActiveProgram } from "@/lib/repo";
+import { getActiveDayLog, getLastWeights, getState, getActiveProgram } from "@/lib/repo";
 import { resolveDay, DAYS_PER_BLOCK, type WorkoutDay } from "@/lib/programs";
 import { exerciseDescription } from "@/lib/descriptions";
 import { formatSetLog } from "@/lib/set-logs";
 import { getWarmupForFocus } from "@/lib/warmups";
 import { getExercise } from "@/lib/catalog";
+import { dumbbellLoad } from "@/lib/dumbbell-loads";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 import { WorkoutPlayer, type PlayerExercise } from "@/components/workout-player";
 import { RestComplete } from "@/components/rest-complete";
@@ -96,6 +97,8 @@ export default async function WorkoutPage({
   const isCurrentDay = state.today?.dayIndex === dayIndex;
   if (!isCurrentDay && !log) redirect("/");
   const day = resolveDay(program, dayIndex);
+  const lastWeights =
+    day.kind === "workout" && !log ? await getLastWeights(user.id, day.exercises.map((e) => e.slug)) : {};
 
   return (
     <>
@@ -181,6 +184,7 @@ export default async function WorkoutPage({
                 seconds: e.seconds,
                 restSeconds: e.restSeconds,
                 perSide: e.perSide,
+                load: dumbbellLoad(e.slug, lastWeights[e.slug]),
               } satisfies PlayerExercise;
             })}
           />

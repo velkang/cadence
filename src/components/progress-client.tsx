@@ -39,7 +39,7 @@ export function ProgressClient({
   days,
 }: {
   weights: WeightPoint[];
-  heightCm: number;
+  heightCm: number | null;
   completedDayIndexes: number[];
   cycles: TrainingBlock[];
   programName: string;
@@ -202,7 +202,7 @@ export function ProgressClient({
           <span className="label-mono">
             {weights.length} {weights.length === 1 ? "entry" : "entries"} on record
           </span>
-          <span className="label-mono">Height: {Math.round(heightCm)} cm</span>
+          {heightCm != null && <span className="label-mono">Height: {Math.round(heightCm)} cm</span>}
         </div>
       </section>
 

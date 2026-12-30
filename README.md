@@ -66,6 +66,9 @@ pnpm test   # set MONGODB_URI to include integration tests
 - **Dumbbell Line** names its exercises in `src/lib/dumbbell-line.ts` instead of drawing
   from pools: main lifts stay fixed for a block so loads can be compared, and only
   accessories rotate weekly. It also sets its own rest times (60–120s).
+- **Dumbbell weights**: each dumbbell exercise shows how many kg to lift. It starts from
+  the estimates in `src/lib/dumbbell-loads.ts`, which a 20 kg set can make, then shows
+  the weight you logged last time.
 - **Engineered sessions**: every exercise is classified by movement pattern
   (squat, hinge, lunge, push-h/v, pull-h/v, thrust, core, arms, raise, calf,
   carry) and class (compound/isolation). Day templates fill ordered slots — main

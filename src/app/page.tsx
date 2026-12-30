@@ -68,7 +68,7 @@ function BodyRecordBand({ state }: { state: ServiceState }) {
             className="mt-2 text-ink-2"
             items={[
               `${state.weights.length} ${state.weights.length === 1 ? "entry" : "entries"}`,
-              `Height ${Math.round(state.profile!.heightCm)} cm`,
+              state.profile?.heightCm != null && `Height ${Math.round(state.profile.heightCm)} cm`,
             ]}
           />
           <WeightSparkline weights={state.weights} />

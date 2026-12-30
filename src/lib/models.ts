@@ -8,7 +8,7 @@ export type EquipmentTierValue = EquipmentTier;
 export interface ProfileDoc {
   _id: Types.ObjectId;
   userId: string;
-  heightCm: number;
+  heightCm?: number;
   equipmentTier: EquipmentTierValue;
   programSlug: string;
   activeCycleId: string;
@@ -65,7 +65,7 @@ export interface DayLogDoc {
 const ProfileSchema = new Schema<ProfileDoc>(
   {
     userId: { type: String, required: true, unique: true, index: true },
-    heightCm: { type: Number, required: true, min: 100, max: 250 },
+    heightCm: { type: Number, min: 100, max: 250 },
     equipmentTier: { type: String, enum: EQUIPMENT_TIERS, required: true, default: "home" },
     programSlug: { type: String, required: true },
     activeCycleId: { type: String, required: true },

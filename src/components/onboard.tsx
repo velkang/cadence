@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { IconCheck } from "./icons";
 import type { programSummary } from "@/lib/programs";
+import { isValidBodyWeight, isValidHeight, parseHeight, parseWeight, switchHeightUnit, type HeightFields } from "@/lib/body-input";
 import { EQUIPMENT_OPTIONS, tierMeets, type EquipmentTier } from "@/lib/equipment";
 
 type Summary = ReturnType<typeof programSummary>[number];
@@ -12,18 +13,11 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
   const router = useRouter();
   const [slug, setSlug] = useState<string | null>(null);
   const [tier, setTier] = useState<EquipmentTier>("home");
-  const [unit, setUnit] = useState<"cm" | "ft">("cm");
-  const [cm, setCm] = useState("");
-  const [ft, setFt] = useState("");
-  const [inch, setInch] = useState("");
+  const [height, setHeight] = useState<HeightFields>({ unit: "cm", cm: "", ft: "", inch: "" });
+  const { unit, cm, ft, inch } = height;
   const [weight, setWeight] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-
-  const heightCm =
-    unit === "cm"
-      ? parseFloat(cm)
-      : parseFloat(ft) * 30.48 + parseFloat(inch || "0") * 2.54;
 
   function issue() {
     setError(null);
@@ -31,12 +25,13 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
       setError("Choose a program first.");
       return;
     }
-    if (!Number.isFinite(heightCm) || heightCm < 100 || heightCm > 250) {
+    const heightCm = parseHeight(height);
+    if (!isValidHeight(heightCm)) {
       setError("Height must be between 100 and 250 cm.");
       return;
     }
-    const kg = weight.trim() === "" ? null : parseFloat(weight);
-    if (kg != null && (!Number.isFinite(kg) || kg < 25 || kg > 400)) {
+    const kg = parseWeight(weight);
+    if (!isValidBodyWeight(kg)) {
       setError("Weight must be between 25 and 400 kg.");
       return;
     }
@@ -45,7 +40,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          heightCm: Math.round(heightCm * 10) / 10,
+          heightCm,
           programSlug: slug,
           equipmentTier: tier,
           weightKg: kg,
@@ -128,14 +123,14 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
       </fieldset>
 
       <fieldset>
-        <legend className="label-mono mb-3 text-ink-2">Your height</legend>
+        <legend className="label-mono mb-3 text-ink-2">Your height (optional)</legend>
         <div className="flex items-stretch">
           <div className="flex border border-hairline-strong">
             {(["cm", "ft"] as const).map((u) => (
               <button
                 key={u}
                 type="button"
-                onClick={() => setUnit(u)}
+                onClick={() => setHeight((h) => switchHeightUnit(h, u))}
                 aria-pressed={unit === u}
                 className={`press label-mono px-3 ${unit === u ? "!bg-ink !text-paper" : "bg-card text-ink-2"}`}
               >
@@ -147,7 +142,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
             <input
               inputMode="decimal"
               value={cm}
-              onChange={(e) => setCm(e.target.value)}
+              onChange={(e) => setHeight({ ...height, cm: e.target.value })}
               placeholder="172"
               aria-label="Height in centimetres"
               className="tnum w-24 border border-l-0 border-hairline-strong bg-card px-3 py-2 font-mono text-lg placeholder:text-ink-2"
@@ -157,7 +152,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
               <input
                 inputMode="numeric"
                 value={ft}
-                onChange={(e) => setFt(e.target.value)}
+                onChange={(e) => setHeight({ ...height, ft: e.target.value })}
                 placeholder="5"
                 aria-label="Height, feet"
                 className="tnum w-14 bg-card px-3 py-2 font-mono text-lg placeholder:text-ink-2"
@@ -166,7 +161,7 @@ export function TicketOffice({ programs }: { programs: Summary[] }) {
               <input
                 inputMode="numeric"
                 value={inch}
-                onChange={(e) => setInch(e.target.value)}
+                onChange={(e) => setHeight({ ...height, inch: e.target.value })}
                 placeholder="8"
                 aria-label="Height, inches"
                 className="tnum w-14 border-l border-hairline bg-card px-3 py-2 font-mono text-lg placeholder:text-ink-2"

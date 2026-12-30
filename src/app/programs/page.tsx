@@ -67,7 +67,7 @@ export default async function ProgramsPage() {
               <div className="shrink-0">
                 <EnrollButton
                   programSlug={p.slug}
-                  heightCm={state.profile?.heightCm ?? null}
+                  hasProfile={state.profile != null}
                   current={state.profile?.programSlug === p.slug}
                 />
               </div>

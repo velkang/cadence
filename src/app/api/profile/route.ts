@@ -2,6 +2,7 @@ import { apiUserId, jsonError, sameOrigin } from "@/lib/session";
 import { getState, upsertProfile } from "@/lib/repo";
 import { getProgramPinned, PLAN_VERSION } from "@/lib/programs";
 import { isEquipmentTier } from "@/lib/equipment";
+import { isValidBodyWeight, isValidHeight } from "@/lib/body-input";
 
 export const dynamic = "force-dynamic";
 
@@ -13,12 +14,12 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return jsonError("Cross-origin request rejected.", 403);
   const body = await request.json().catch(() => null);
-  const heightCm = Number(body?.heightCm);
+  const heightCm = body?.heightCm != null ? Number(body.heightCm) : null;
   const programSlug = String(body?.programSlug ?? "");
   const weightKg = body?.weightKg != null ? Number(body.weightKg) : null;
   const equipmentTier = body?.equipmentTier;
 
-  if (!Number.isFinite(heightCm) || heightCm < 100 || heightCm > 250) {
+  if (!isValidHeight(heightCm)) {
     return jsonError("Height must be between 100 and 250 cm.", 400);
   }
   if (equipmentTier != null && !isEquipmentTier(equipmentTier)) {
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
   if (!getProgramPinned(PLAN_VERSION, programSlug, tier ?? "home")) {
     return jsonError("Unknown program.", 400);
   }
-  if (weightKg != null && (!Number.isFinite(weightKg) || weightKg < 25 || weightKg > 400)) {
+  if (!isValidBodyWeight(weightKg)) {
     return jsonError("Weight must be between 25 and 400 kg.", 400);
   }
 

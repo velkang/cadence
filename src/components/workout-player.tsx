@@ -4,6 +4,8 @@ import { useEffect, useState, useTransition, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { getDiagram } from "@/lib/diagrams";
 import { ExerciseDiagram } from "./exercise-diagram";
+import { LoadLine } from "./load-line";
+import type { DumbbellLoad } from "@/lib/dumbbell-loads";
 import { ExerciseFigure } from "./exercise-figure";
 import { MetaLine } from "./meta-line";
 import { RestTimer } from "./rest-timer";
@@ -34,6 +36,7 @@ export type PlayerExercise = {
   seconds?: number;
   restSeconds?: number;
   perSide?: boolean;
+  load?: DumbbellLoad;
 };
 
 const DEFAULT_REST_SECONDS = 60;
@@ -231,6 +234,8 @@ export function WorkoutPlayer({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      // Space opens a focused accordion
+      if (e.code === "Space" && e.target instanceof Element && e.target.closest("summary")) return;
       if (e.code === "Space") {
         e.preventDefault();
         if (phase === "workout") {
@@ -321,20 +326,14 @@ export function WorkoutPlayer({
               </ul>
             </div>
 
-            {/* Biomechanical Benefit */}
-            <div className="mt-6">
-              <div className="flex items-start gap-3 border border-hairline bg-paper/60 p-4">
-                <span className="mt-0.5 shrink-0 text-ink-2">
-                  <IconFlame size={15} />
-                </span>
-                <p className="text-[13px] leading-relaxed text-ink-2">
-                  <strong className="font-semibold text-ink">
-                    Why this works:{" "}
-                  </strong>
-                  {currentWarmup.why}
-                </p>
-              </div>
-            </div>
+            <details key={warmupIdx} className="group mt-6 border border-hairline bg-paper/60">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-2 text-[13px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                <IconFlame size={15} className="shrink-0 text-ink-2" />
+                <span className="flex-1">Why this works</span>
+                <IconPlus size={14} className="shrink-0 text-ink-2 transition-transform group-open:rotate-45" />
+              </summary>
+              <p className="px-4 pt-1 pb-4 text-[13px] leading-relaxed text-ink-2">{currentWarmup.why}</p>
+            </details>
           </div>
 
           {/* Countdown Timer */}
@@ -515,6 +514,7 @@ export function WorkoutPlayer({
                 : `${ex?.sets} × ${ex?.reps ?? 10}`}
               {ex?.perSide && <span className="label-mono ml-2 text-ink-2">per side</span>}
             </p>
+            {ex?.load && <LoadLine load={ex.load} />}
             {!hasDiagram && ex?.description && (
               <p className="mt-4 border-t border-hairline pt-4 text-sm leading-relaxed text-ink-2">
                 {ex.description}
@@ -553,7 +553,7 @@ export function WorkoutPlayer({
             <div className="mt-4 grid grid-cols-2 gap-4 border-t border-hairline pt-4">
               <div className="space-y-2">
                 <label htmlFor="set-weight" className="label-mono block text-ink-2">
-                  Set {completed + 1} weight
+                  Set {completed + 1} weight{ex?.load?.pair && ", each"}
                 </label>
                 <div className="flex items-stretch border border-hairline-strong bg-card">
                   <input
@@ -561,7 +561,7 @@ export function WorkoutPlayer({
                     inputMode="decimal"
                     value={currentKg}
                     onChange={(e) => setCurrentKg(e.target.value)}
-                    placeholder="—"
+                    placeholder={ex?.load ? `e.g. ${ex.load.kg}` : "—"}
                     className="tnum min-h-11 w-full min-w-0 bg-transparent px-3 font-mono"
                   />
                   <span className="flex items-center border-l border-hairline px-3 font-mono text-sm text-ink-2">

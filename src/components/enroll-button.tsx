@@ -6,11 +6,11 @@ import Link from "next/link";
 
 export function EnrollButton({
   programSlug,
-  heightCm,
+  hasProfile,
   current,
 }: {
   programSlug: string;
-  heightCm: number | null;
+  hasProfile: boolean;
   current: boolean;
 }) {
   const router = useRouter();
@@ -25,7 +25,7 @@ export function EnrollButton({
     );
   }
 
-  if (heightCm == null) {
+  if (!hasProfile) {
     return (
       <Link
         href="/"
@@ -48,7 +48,7 @@ export function EnrollButton({
       const res = await fetch("/api/profile", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ heightCm, programSlug }),
+        body: JSON.stringify({ programSlug }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);

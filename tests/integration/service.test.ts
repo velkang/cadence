@@ -13,6 +13,7 @@ import {
   getProgress,
   getActiveDayLog,
   getActiveProgram,
+  getLastWeights,
 } from "@/lib/repo";
 import { Profile, WeightEntry, DayLog, ProgramCycle } from "@/lib/models";
 import { getProgram, getProgramPinned, DAYS_PER_BLOCK, PLAN_VERSION } from "@/lib/programs";
@@ -179,6 +180,10 @@ describe.skipIf(!URI)("service integration", () => {
     expect(await completeDay(id, 0, results)).not.toHaveProperty("error");
     const saved = (await getActiveDayLog(id, 0))?.results.find((r) => r.slug === "dumbbell-floor-press");
     expect(saved?.sets).toMatchObject([log]);
+
+    const slugs = ["dumbbell-floor-press", "goblet-squat"];
+    expect(await getLastWeights(id, slugs)).toEqual({ "dumbbell-floor-press": 7.5 });
+    expect(await getLastWeights(d(), slugs)).toEqual({});
   });
 
   it("records rest days with empty results", async () => {
@@ -249,6 +254,19 @@ describe.skipIf(!URI)("service integration", () => {
 
     const progress = await getProgress(id);
     expect(progress.cycles).toHaveLength(3);
+  });
+
+  it("starts without height or weight, and keeps a saved height when switching", async () => {
+    const id = d();
+    await upsertProfile(id, { programSlug: "core-line" });
+    const state = await getState(id);
+    expect(state.status).toBe("active");
+    expect(state.profile?.heightCm).toBeNull();
+    expect(state.weights).toEqual([]);
+
+    await upsertProfile(id, { heightCm: 174, programSlug: "core-line" });
+    await upsertProfile(id, { programSlug: "lower-line" });
+    expect((await getState(id)).profile).toMatchObject({ heightCm: 174, programSlug: "lower-line" });
   });
 
   it("opens a new cycle when switching programs", async () => {
