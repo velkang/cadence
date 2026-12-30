@@ -9,6 +9,7 @@ import type { DumbbellLoad } from "@/lib/dumbbell-loads";
 import { ExerciseFigure } from "./exercise-figure";
 import { MetaLine } from "./meta-line";
 import { RestTimer } from "./rest-timer";
+import { WarmupOffer } from "./warmup-offer";
 import {
   IconPause,
   IconPlay,
@@ -61,9 +62,7 @@ export function WorkoutPlayer({
   warmups?: WarmupItem[];
 }) {
   const router = useRouter();
-  const [phase, setPhase] = useState<"warmup" | "workout">(
-    warmups.length > 0 ? "warmup" : "workout",
-  );
+  const [phase, setPhase] = useState<"warmup" | "workout">("workout");
   const [warmupIdx, setWarmupIdx] = useState(0);
   const [warmupTimer, setWarmupTimer] = useState<number>(
     warmups[0]?.seconds ?? 30,
@@ -90,6 +89,7 @@ export function WorkoutPlayer({
   const completed = done[ex?.slug] ?? 0;
   const setsRemaining = completed < (ex?.sets ?? 0);
   const restActive = rest != null;
+  const offerWarmup = warmups.length > 0 && Object.values(done).every((sets) => sets === 0);
 
   // Sound preference on mount
   useEffect(() => {
@@ -126,6 +126,18 @@ export function WorkoutPlayer({
     setWarmupIdx(idx);
     setWarmupTimer(warmups[idx]?.seconds ?? 30);
     setWarmupRunning(false);
+  }
+
+  function startWarmup() {
+    selectWarmup(0);
+    setPhase("warmup");
+    window.scrollTo({ top: 0 });
+  }
+
+  function leaveWarmup() {
+    setWarmupRunning(false);
+    setPhase("workout");
+    window.scrollTo({ top: 0 });
   }
 
   // Rest timer countdown with audio & haptics
@@ -234,8 +246,9 @@ export function WorkoutPlayer({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      // Space opens a focused accordion
-      if (e.code === "Space" && e.target instanceof Element && e.target.closest("summary")) return;
+      // Space presses a focused accordion, the warm-up offer, or any warm-up button
+      const ownSpace = phase === "warmup" ? "summary, button" : "summary, [data-warmup-offer]";
+      if (e.code === "Space" && e.target instanceof Element && e.target.closest(ownSpace)) return;
       if (e.code === "Space") {
         e.preventDefault();
         if (phase === "workout") {
@@ -257,7 +270,7 @@ export function WorkoutPlayer({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [exIdx, exercises.length, goToExercise, landSet, phase]);
 
-  // ==================== PHASE 1: PRE-WORKOUT DYNAMIC MOBILITY ====================
+  // ==================== OPTIONAL WARM-UP ====================
   if (phase === "warmup" && currentWarmup) {
     return (
       <div className="space-y-5">
@@ -277,7 +290,7 @@ export function WorkoutPlayer({
             </button>
             <button
               type="button"
-              onClick={() => setPhase("workout")}
+              onClick={leaveWarmup}
               className="label-mono py-2 whitespace-nowrap text-ink underline decoration-hairline-strong underline-offset-4 hover:text-ink/70"
             >
               Skip
@@ -409,7 +422,7 @@ export function WorkoutPlayer({
               ) : null}
               <button
                 type="button"
-                onClick={() => setPhase("workout")}
+                onClick={leaveWarmup}
                 className="press label-mono min-h-12 border border-ink bg-ink px-4 font-bold whitespace-nowrap text-paper only:col-span-2 hover:bg-ink/90"
               >
                 Start workout
@@ -421,7 +434,7 @@ export function WorkoutPlayer({
     );
   }
 
-  // ==================== PHASE 2: MAIN RESISTANCE WORKOUT ====================
+  // ==================== WORKOUT ====================
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-4">
@@ -441,17 +454,10 @@ export function WorkoutPlayer({
           >
             {soundOn ? <IconVolume size={14} /> : <IconVolumeMute size={14} />}
           </button>
-          {warmups.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setPhase("warmup")}
-              className="label-mono py-2 whitespace-nowrap text-ink underline decoration-hairline-strong underline-offset-4 hover:text-ink/70"
-            >
-              Warmup
-            </button>
-          )}
         </div>
       </div>
+
+      {offerWarmup && <WarmupOffer warmups={warmups} onStart={startWarmup} />}
 
       <section
         aria-label="Current exercise"

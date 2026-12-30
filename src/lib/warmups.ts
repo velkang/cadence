@@ -103,19 +103,6 @@ const WARMUP_DATABASE: Record<string, WarmupItem> = {
     ],
     why: "The gold standard full-kinetic chain mobility drill: opens hip flexors, groin, thoracic spine, and ankles simultaneously.",
   },
-  "leg-swings": {
-    id: "leg-swings",
-    name: "Dynamic Leg Swings (Front & Lateral)",
-    category: "Joint Mobility",
-    target: "Hamstrings, Hip Flexors & Adductors",
-    seconds: 30,
-    cues: [
-      "Hold a wall or steady post for support.",
-      "Swing one leg forward and backward in a relaxed pendulum arc (15s).",
-      "Face the wall and swing leg side-to-side across your body (15s). Switch legs.",
-    ],
-    why: "Dynamically stretches the hamstrings and hip flexors through reciprocal inhibition, increasing active hip range.",
-  },
   "deep-squat-pry": {
     id: "deep-squat-pry",
     name: "Deep Squat Pry & Ankle Rocker",
@@ -181,19 +168,6 @@ const WARMUP_DATABASE: Record<string, WarmupItem> = {
     ],
     why: "Isolates thoracic rotation from lumbar rotation, unlocking rotational freedom without stressing the lower back.",
   },
-  "glute-bridge-activation": {
-    id: "glute-bridge-activation",
-    name: "Bodyweight Glute Bridge & Squeeze",
-    category: "Activation",
-    target: "Gluteus Maximus & Hamstring Origin",
-    seconds: 30,
-    cues: [
-      "Lie on your back with knees bent and feet flat, hip-width apart.",
-      "Drive through your heels to lift hips until thighs and torso align.",
-      "Squeeze glutes hard for 2 seconds at the top, avoiding arching your lower back.",
-    ],
-    why: "Counters reciprocal inhibition from sitting, waking up gluteus maximus motor units before leg day.",
-  },
 };
 
 /**
@@ -201,7 +175,6 @@ const WARMUP_DATABASE: Record<string, WarmupItem> = {
  */
 const SPLIT_PROTOCOLS: Record<MealFocus, string[]> = {
   push: [
-    "arm-crosses",
     "tspine-rotations",
     "wall-slides",
     "wrist-rolls",
@@ -209,27 +182,23 @@ const SPLIT_PROTOCOLS: Record<MealFocus, string[]> = {
   legs: [
     "90-90-hips",
     "worlds-greatest",
-    "leg-swings",
     "deep-squat-pry",
-    "glute-bridge-activation",
   ],
   pull: [
     "cat-cow-flow",
-    "tspine-rotations",
     "shoulder-dislocates",
     "dead-hang-shrug",
+    // Takes the hang's place when there is no bar
+    "tspine-rotations",
   ],
   core: [
     "cat-cow-flow",
     "windmills",
     "90-90-hips",
-    "tspine-rotations",
   ],
   full: [
     "arm-crosses",
-    "90-90-hips",
     "worlds-greatest",
-    "cat-cow-flow",
     "deep-squat-pry",
   ],
   rest: [
@@ -241,6 +210,8 @@ const SPLIT_PROTOCOLS: Record<MealFocus, string[]> = {
 
 const NEEDS_BAR = new Set(["dead-hang-shrug"]);
 
+export const MAX_WARMUPS = 3;
+
 export function getWarmupProtocol(
   focus: MealFocus,
   tier: EquipmentTier = "home",
@@ -249,7 +220,8 @@ export function getWarmupProtocol(
   return keys
     .filter((k) => tier === "home" || !NEEDS_BAR.has(k))
     .map((k) => WARMUP_DATABASE[k])
-    .filter((item): item is WarmupItem => item != null);
+    .filter((item): item is WarmupItem => item != null)
+    .slice(0, MAX_WARMUPS);
 }
 
 // Alias for backward compatibility

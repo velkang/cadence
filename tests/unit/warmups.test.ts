@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getWarmupProtocol } from "@/lib/warmups";
+import { getWarmupProtocol, MAX_WARMUPS } from "@/lib/warmups";
 import type { MealFocus } from "@/lib/programs";
 
 describe("research-backed dynamic warmups", () => {
@@ -18,6 +18,15 @@ describe("research-backed dynamic warmups", () => {
         expect(w.cues.length).toBeGreaterThanOrEqual(2);
         expect(w.why).toBeDefined();
         expect(w.why.length).toBeGreaterThan(20);
+      }
+    }
+  });
+
+  it("never asks for more than three moves", () => {
+    expect(MAX_WARMUPS).toBe(3);
+    for (const focus of focuses) {
+      for (const tier of ["home", "dumbbells"] as const) {
+        expect(getWarmupProtocol(focus, tier)).toHaveLength(MAX_WARMUPS);
       }
     }
   });
