@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/identity";
 import { getState, mealsForToday, getActiveProgram, type ServiceState } from "@/lib/repo";
 import { CycleButton } from "@/components/cycle-button";
 import { resolveDay } from "@/lib/programs";
+import { workoutAfterRest } from "@/lib/progress";
+import { TrainAhead } from "@/components/train-ahead";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 import { MetaLine } from "@/components/meta-line";
 import { Solari } from "@/components/solari";
@@ -196,11 +198,13 @@ export default async function DashboardPage() {
     );
   }
   const day = resolveDay(program, today.dayIndex);
+  const aheadIndex = workoutAfterRest(program.days, today.dayIndex);
   const doneSet = new Set(state.completedDayIndexes);
   const stops: Stop[] = program.days.map((d) => ({
     day: d.day,
     kind: d.kind,
     state: doneSet.has(d.day - 1) ? "done" : d.day - 1 === today.dayIndex ? "today" : "upcoming",
+    open: d.day - 1 === aheadIndex,
     focus: d.kind === "workout" ? d.focus : "Rest & Mobility",
     note: d.kind === "rest" ? d.note : `${d.exercises.length} exercises`,
   }));
@@ -314,6 +318,11 @@ export default async function DashboardPage() {
                   View recovery stretches <IconArrowRight size={13} />
                 </Link>
               </div>
+            </div>
+          )}
+          {aheadIndex != null && (
+            <div className="border-t border-board-line p-5">
+              <TrainAhead program={program} dayIndex={aheadIndex} />
             </div>
           )}
         </section>

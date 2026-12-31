@@ -8,6 +8,8 @@ export type Stop = {
   day: number;
   kind: "workout" | "rest";
   state: "done" | "today" | "upcoming";
+  /** An upcoming workout that can be started now, from a rest day */
+  open?: boolean;
   focus?: string;
   note?: string;
 };
@@ -128,12 +130,12 @@ export function RouteStrip({ stops }: { stops: Stop[] }) {
           )}
 
           <div className="mt-4 flex items-center justify-between gap-4 border-t border-hairline pt-4">
-            {selected.state === "done" || selected.state === "today" ? (
+            {selected.state === "done" || selected.state === "today" || selected.open ? (
               <Link
                 href={`/workout/${selected.day - 1}`}
                 className="label-mono inline-flex items-center gap-1 text-xs text-ink underline decoration-hairline-strong underline-offset-4"
               >
-                {selected.state === "today" ? "Go to session" : "View session log"} <IconArrowRight size={12} />
+                {selected.state === "done" ? "View session log" : selected.open ? "Start workout" : "Go to session"} <IconArrowRight size={12} />
               </Link>
             ) : (
               <span className="label-mono text-[11px] text-ink-2">

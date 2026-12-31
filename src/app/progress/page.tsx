@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/identity";
 import { getState, getProgress } from "@/lib/repo";
-import { getProgram, resolveDay } from "@/lib/programs";
+import { getProgram } from "@/lib/programs";
+import { workoutAfterRest } from "@/lib/progress";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 import { ProgressClient, type ProgressWorkoutDay } from "@/components/progress-client";
 
@@ -33,6 +34,7 @@ export default async function ProgressPage() {
   }
 
   const program = getProgram(state.profile.programSlug);
+  const aheadIndex = program && state.today ? workoutAfterRest(program.days, state.today.dayIndex) : null;
   const doneSet = new Set(state.completedDayIndexes);
 
   const days: ProgressWorkoutDay[] = (program?.days ?? []).map((d) => ({
@@ -43,6 +45,7 @@ export default async function ProgressPage() {
     focus: d.kind === "workout" ? d.focus : "Rest & Recovery",
     isCompleted: doneSet.has(d.day - 1),
     isToday: state.today?.dayIndex === d.day - 1,
+    isOpen: d.day - 1 === aheadIndex,
   }));
 
   const weights = progress.weights.map((w) => ({

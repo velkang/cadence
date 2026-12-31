@@ -16,7 +16,7 @@ import {
 } from "./programs";
 import { pickMeals, type Meal } from "./meals";
 import type { MealFocus as MealFocusAlias } from "./programs";
-import { computeCurrentDayIndex, deriveCycleStatus } from "./progress";
+import { computeCurrentDayIndex, deriveCycleStatus, workoutAfterRest } from "./progress";
 
 export type CycleStatus = "onboarding" | "active" | "complete";
 
@@ -326,6 +326,24 @@ export type CompleteOutcome =
 /** Enough to cover several blocks of any exercise. */
 const RECENT_WEIGHED_WORKOUTS = 60;
 
+/** Marks the rest days from `from` up to (not including) `to` as done. */
+async function logSkippedRest(
+  userId: string,
+  { activeCycleId, programSlug }: { activeCycleId: string; programSlug: string },
+  from: number,
+  to: number,
+): Promise<void> {
+  const { DayLog } = await getModels();
+  const completedAt = new Date();
+  for (let dayIndex = from; dayIndex < to; dayIndex++) {
+    await DayLog.updateOne(
+      { userId, cycleId: activeCycleId, dayIndex },
+      { $setOnInsert: { programSlug, status: "completed", results: [], completedAt } },
+      { upsert: true },
+    );
+  }
+}
+
 type SubmittedSet = { slug: string; setsDone: number; sets?: SetLog[] };
 
 export async function completeDay(
@@ -368,8 +386,10 @@ export async function completeDay(
     return { error: "This block is already complete — the next one boards automatically.", status: 409 };
   }
   const current = computeCurrentDayIndex(completedDayIndexes);
-  if (dayIndex !== current) {
-    return { error: `Only day ${current + 1} can be completed right now.`, status: 409 };
+  const ahead = workoutAfterRest(program.days, current);
+  if (dayIndex !== current && dayIndex !== ahead) {
+    const open = ahead == null ? `day ${current + 1}` : `day ${current + 1} or ${ahead + 1}`;
+    return { error: `Only ${open} can be completed right now.`, status: 409 };
   }
 
   const day = resolveDay(program, dayIndex);
@@ -405,6 +425,8 @@ export async function completeDay(
     dayStatus = all ? "completed" : "partial";
   }
 
+  // Training on a rest day: everything between the current day and this workout is rest
+  await logSkippedRest(userId, profile, current, dayIndex);
   const log = await DayLog.findOneAndUpdate(
     { userId, cycleId: profile.activeCycleId, dayIndex },
     {

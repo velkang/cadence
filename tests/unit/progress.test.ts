@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeCurrentDayIndex, deriveCycleStatus } from "@/lib/progress";
+import { computeCurrentDayIndex, deriveCycleStatus, workoutAfterRest } from "@/lib/progress";
 import { DAYS_PER_BLOCK } from "@/lib/programs";
 
 describe("computeCurrentDayIndex", () => {
@@ -27,5 +27,22 @@ describe("deriveCycleStatus", () => {
     expect(deriveCycleStatus(DAYS_PER_BLOCK - 1)).toBe("active");
     expect(deriveCycleStatus(DAYS_PER_BLOCK)).toBe("complete");
     expect(deriveCycleStatus(DAYS_PER_BLOCK + 5)).toBe("complete");
+  });
+});
+
+describe("workoutAfterRest", () => {
+  const days = (["workout", "rest", "workout", "rest", "rest", "workout", "rest"] as const).map((kind) => ({ kind }));
+
+  it("opens the next workout on a rest day", () => {
+    expect(workoutAfterRest(days, 1)).toBe(2);
+  });
+
+  it("looks past several rest days in a row", () => {
+    expect(workoutAfterRest(days, 3)).toBe(5);
+  });
+
+  it("opens nothing extra on a workout day, or when no workout is left", () => {
+    expect(workoutAfterRest(days, 0)).toBeNull();
+    expect(workoutAfterRest(days, 6)).toBeNull();
   });
 });

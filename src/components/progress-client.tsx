@@ -26,6 +26,8 @@ export type ProgressWorkoutDay = {
   focus: string;
   isCompleted: boolean;
   isToday: boolean;
+  /** The next workout, open early from a rest day */
+  isOpen: boolean;
   completedAt?: string;
 };
 
@@ -232,8 +234,8 @@ export function ProgressClient({
                     return (
                       <Link
                         key={d.dayIndex}
-                        href={isDone || isToday ? `/workout/${d.dayIndex}` : "#"}
-                        aria-label={`Day ${d.dayNumber}: ${d.focus} (${isDone ? "Completed" : isToday ? "Today" : "Upcoming"})`}
+                        href={isDone || isToday || d.isOpen ? `/workout/${d.dayIndex}` : "#"}
+                        aria-label={`Day ${d.dayNumber}: ${d.focus} (${isDone ? "Completed" : isToday ? "Today" : d.isOpen ? "Open now" : "Upcoming"})`}
                         className={`group relative flex h-10 flex-col items-center justify-center border transition-all ${
                           isToday
                             ? "border-signal bg-signal/10 ring-1 ring-signal"

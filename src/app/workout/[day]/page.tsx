@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/identity";
 import { getActiveDayLog, getLastWeights, getState, getActiveProgram } from "@/lib/repo";
 import { resolveDay, DAYS_PER_BLOCK, type WorkoutDay } from "@/lib/programs";
+import { workoutAfterRest } from "@/lib/progress";
 import { exerciseDescription } from "@/lib/descriptions";
 import { formatSetLog } from "@/lib/set-logs";
 import { getWarmupForFocus } from "@/lib/warmups";
@@ -10,6 +11,7 @@ import { getExercise } from "@/lib/catalog";
 import { dumbbellLoad } from "@/lib/dumbbell-loads";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 import { WorkoutPlayer, type PlayerExercise } from "@/components/workout-player";
+import { TrainAhead } from "@/components/train-ahead";
 import { RestComplete } from "@/components/rest-complete";
 import { ExerciseFigure } from "@/components/exercise-figure";
 import { IconArrowRight } from "@/components/icons";
@@ -95,7 +97,8 @@ export default async function WorkoutPage({
   if (!program) redirect("/");
   const log = await getActiveDayLog(user.id, dayIndex);
   const isCurrentDay = state.today?.dayIndex === dayIndex;
-  if (!isCurrentDay && !log) redirect("/");
+  const aheadIndex = state.today ? workoutAfterRest(program.days, state.today.dayIndex) : null;
+  if (!isCurrentDay && dayIndex !== aheadIndex && !log) redirect("/");
   const day = resolveDay(program, dayIndex);
   const lastWeights =
     day.kind === "workout" && !log ? await getLastWeights(user.id, day.exercises.map((e) => e.slug)) : {};
@@ -118,6 +121,11 @@ export default async function WorkoutPage({
                 Rest & Recovery Day
               </h1>
               <p className="mt-2 max-w-prose text-[13px] leading-snug text-board-ink/75">{day.note}</p>
+              {!log && aheadIndex != null && (
+                <div className="mt-5 border-t border-board-line pt-5">
+                  <TrainAhead program={program} dayIndex={aheadIndex} />
+                </div>
+              )}
             </section>
             <section aria-label="Recommended stretches" className="band pt-4">
               <h2 className="label-mono text-ink-2">Stretches (optional)</h2>
@@ -144,7 +152,7 @@ export default async function WorkoutPage({
             </section>
             {day.day < program.days.length ? (
               <p className="label-mono text-center text-ink-2">
-                Next workout: Day {day.day + 1} ·{" "}
+                Next: Day {day.day + 1} ·{" "}
                 {program.days[day.day].kind === "workout"
                   ? program.days[day.day].focus
                   : "Rest & Recovery"}

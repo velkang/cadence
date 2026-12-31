@@ -93,7 +93,7 @@ pnpm test   # set MONGODB_URI to include integration tests
   elbows and knees, and `motion.ts` moves the figure between the two poses.
 - Days are workouts (muscle focus + 4–7 prescribed exercises with sets/reps/durations)
   or rest. Progression is server-enforced: only the active cycle's current day can be
-  completed; submitted exercises must match that day's prescription; planned sets are
+  completed, or on a rest day the next workout, which marks that rest done; submitted exercises must match that day's prescription; planned sets are
   server-owned. Active cycles are pinned to the plan version and tier they started on,
   so engine upgrades never move goalposts mid-block; the next block picks up the latest version.
 - Completions are `completed` (all sets) or `partial` (some sets). Zero-set workouts are rejected.

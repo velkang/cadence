@@ -109,8 +109,10 @@ describe.skipIf(!URI)("service integration", () => {
     const stale = await completeDay(id, 0, await fullWorkoutResults("press-line", 0));
     expect(stale).toMatchObject({ ok: true, dayIndex: 0 });
 
-    const nextAfterSkip = await completeDay(id, 2, await fullWorkoutResults("press-line", 2));
-    expect(nextAfterSkip).toHaveProperty("error");
+    // Rest days can be skipped, workouts can't
+    const workouts = getProgram("press-line")!.days.filter((day) => day.kind === "workout");
+    const skipping = workouts[2].day - 1;
+    expect(await completeDay(id, skipping, await fullWorkoutResults("press-line", skipping))).toHaveProperty("error");
   });
 
   it("rejects fabricated prescriptions and zero-set workouts", async () => {
@@ -198,6 +200,30 @@ describe.skipIf(!URI)("service integration", () => {
     }
     const state = await getState(id);
     expect(state.completedDayIndexes.length).toBeGreaterThan(0);
+  });
+
+  it("trains ahead from a rest day and marks the rest days before it done", async () => {
+    const id = d();
+    await upsertProfile(id, { heightCm: 181, programSlug: "core-line" });
+    const { days } = getProgram("core-line")!;
+    const restIndex = days.findIndex((day) => day.kind === "rest");
+    const nextWorkout = days.findIndex((day, i) => i > restIndex && day.kind === "workout");
+    const laterWorkout = days.findIndex((day, i) => i > nextWorkout && day.kind === "workout");
+    for (let i = 0; i < restIndex; i++) await completeDay(id, i, await fullWorkoutResults("core-line", i));
+
+    // A refused workout must not use up the rest day
+    expect(await completeDay(id, nextWorkout, [])).toHaveProperty("error");
+    expect(await completeDay(id, laterWorkout, await fullWorkoutResults("core-line", laterWorkout))).toHaveProperty(
+      "error",
+    );
+    expect((await getState(id)).today?.dayIndex).toBe(restIndex);
+
+    const early = await completeDay(id, nextWorkout, await fullWorkoutResults("core-line", nextWorkout));
+    expect(early).toMatchObject({ ok: true, dayIndex: nextWorkout, status: "completed" });
+    const state = await getState(id);
+    expect(state.completedDayIndexes).toEqual(Array.from({ length: nextWorkout + 1 }, (_, i) => i));
+    expect(state.today?.dayIndex).toBe(nextWorkout + 1);
+    expect((await getActiveDayLog(id, restIndex))?.results).toEqual([]);
   });
 
   it("chains into the next block automatically at the final day", async () => {
