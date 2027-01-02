@@ -6,7 +6,7 @@ import {
   type SetResult,
 } from "./models";
 import type { SetLog } from "./set-logs";
-import { latestWeights } from "./dumbbell-loads";
+import { DELOAD_WEEK, latestLifts, type LastLift } from "./dumbbell-loads";
 import {
   FIRST_PLAN_VERSION,
   PLAN_VERSION,
@@ -15,7 +15,7 @@ import {
   dayDurationLabel,
 } from "./programs";
 import { pickMeals, type Meal } from "./meals";
-import type { MealFocus as MealFocusAlias } from "./programs";
+import type { MealFocus as MealFocusAlias, WorkoutDay } from "./programs";
 import { computeCurrentDayIndex, deriveCycleStatus, workoutAfterRest } from "./progress";
 
 export type CycleStatus = "onboarding" | "active" | "complete";
@@ -506,18 +506,52 @@ export async function getActiveDayLog(userId: string, dayIndex: number) {
   };
 }
 
-/** The weight last used for each of these exercises, across every block. */
-export async function getLastWeights(userId: string, slugs: readonly string[]): Promise<Record<string, number>> {
-  const { DayLog } = await getModels();
+type CycleDoc = { cycleId: string; planVersion?: number; equipmentTier?: EquipmentTierValue; blockIndex?: number };
+
+/** The workout a log was for, from the plan its block was pinned to. */
+function plannedWorkout(
+  log: { programSlug: string; dayIndex: number },
+  cycle: CycleDoc | undefined,
+): WorkoutDay | undefined {
+  const program =
+    cycle &&
+    getProgramPinned(
+      cycle.planVersion ?? FIRST_PLAN_VERSION,
+      log.programSlug,
+      cycle.equipmentTier ?? "home",
+      cycle.blockIndex ?? 1,
+    );
+  const day = program && resolveDay(program, log.dayIndex);
+  return day?.kind === "workout" ? day : undefined;
+}
+
+/** How each of these exercises went the last time a weight was logged, across every block. */
+export async function getLastLifts(userId: string, slugs: readonly string[]): Promise<Record<string, LastLift>> {
+  const { DayLog, ProgramCycle } = await getModels();
   const logs = await DayLog.find({
     userId,
     results: { $elemMatch: { slug: { $in: slugs }, "sets.weightKg": { $gt: 0 } } },
   })
     .sort({ completedAt: -1 })
     .limit(RECENT_WEIGHED_WORKOUTS)
-    .select({ results: 1 })
+    .select({ results: 1, cycleId: 1, programSlug: 1, dayIndex: 1 })
     .lean();
-  return latestWeights(logs);
+  const cycles: CycleDoc[] = await ProgramCycle.find({ userId, cycleId: { $in: logs.map((log) => log.cycleId) } })
+    .select({ cycleId: 1, planVersion: 1, equipmentTier: 1, blockIndex: 1 })
+    .lean();
+  const cycleById = new Map(cycles.map((cycle) => [cycle.cycleId, cycle]));
+  return latestLifts(
+    logs.map((log) => {
+      const workout = plannedWorkout(log, cycleById.get(log.cycleId));
+      const reps = new Map(workout?.exercises.map((e) => [e.slug, e.reps]));
+      return {
+        deload: workout?.week === DELOAD_WEEK,
+        results: log.results
+          .filter((result) => slugs.includes(result.slug))
+          .map(({ slug, setsPlanned, sets }) => ({ slug, setsPlanned, sets, repsPlanned: reps.get(slug) })),
+      };
+    }),
+  );
 }
 
 export async function getProgress(userId: string | null) {

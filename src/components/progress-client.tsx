@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { IconArrowRight } from "./icons";
 import { MetaLine } from "./meta-line";
+import { StrengthChart } from "./strength-chart";
+import type { StrengthHistory } from "@/lib/strength-change";
 
 export type WeightPoint = {
   kg: number;
@@ -39,6 +41,7 @@ export function ProgressClient({
   programName,
   totalBlockDays = 28,
   days,
+  strength,
 }: {
   weights: WeightPoint[];
   heightCm: number | null;
@@ -47,6 +50,7 @@ export function ProgressClient({
   programName: string;
   totalBlockDays?: number;
   days: ProgressWorkoutDay[];
+  strength: StrengthHistory[];
 }) {
   const [hoveredPoint, setHoveredPoint] = useState<{
     x: number;
@@ -207,6 +211,8 @@ export function ProgressClient({
           {heightCm != null && <span className="label-mono">Height: {Math.round(heightCm)} cm</span>}
         </div>
       </section>
+
+      <StrengthChart history={strength} />
 
       {/* 28-Day Departure Punch Matrix (4 Weeks × 7 Days) */}
       <section aria-label="Departure punch grid" className="border border-hairline bg-card p-5">

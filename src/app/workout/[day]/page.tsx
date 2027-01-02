@@ -1,14 +1,14 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { requireUser } from "@/lib/identity";
-import { getActiveDayLog, getLastWeights, getState, getActiveProgram } from "@/lib/repo";
+import { getActiveDayLog, getLastLifts, getState, getActiveProgram } from "@/lib/repo";
 import { resolveDay, DAYS_PER_BLOCK, type WorkoutDay } from "@/lib/programs";
 import { workoutAfterRest } from "@/lib/progress";
 import { exerciseDescription } from "@/lib/descriptions";
 import { formatSetLog } from "@/lib/set-logs";
 import { getWarmupForFocus } from "@/lib/warmups";
 import { getExercise } from "@/lib/catalog";
-import { dumbbellLoad } from "@/lib/dumbbell-loads";
+import { DELOAD_WEEK, dumbbellLoad } from "@/lib/dumbbell-loads";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 import { WorkoutPlayer, type PlayerExercise } from "@/components/workout-player";
 import { TrainAhead } from "@/components/train-ahead";
@@ -100,8 +100,8 @@ export default async function WorkoutPage({
   const aheadIndex = state.today ? workoutAfterRest(program.days, state.today.dayIndex) : null;
   if (!isCurrentDay && dayIndex !== aheadIndex && !log) redirect("/");
   const day = resolveDay(program, dayIndex);
-  const lastWeights =
-    day.kind === "workout" && !log ? await getLastWeights(user.id, day.exercises.map((e) => e.slug)) : {};
+  const lastLifts =
+    day.kind === "workout" && !log ? await getLastLifts(user.id, day.exercises.map((e) => e.slug)) : {};
 
   return (
     <>
@@ -192,7 +192,7 @@ export default async function WorkoutPage({
                 seconds: e.seconds,
                 restSeconds: e.restSeconds,
                 perSide: e.perSide,
-                load: dumbbellLoad(e.slug, lastWeights[e.slug]),
+                load: dumbbellLoad(e.slug, lastLifts[e.slug], { reps: e.reps, deload: day.week === DELOAD_WEEK }),
               } satisfies PlayerExercise;
             })}
           />

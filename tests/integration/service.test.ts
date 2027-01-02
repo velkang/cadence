@@ -13,7 +13,7 @@ import {
   getProgress,
   getActiveDayLog,
   getActiveProgram,
-  getLastWeights,
+  getLastLifts,
 } from "@/lib/repo";
 import { Profile, WeightEntry, DayLog, ProgramCycle } from "@/lib/models";
 import { getProgram, getProgramPinned, DAYS_PER_BLOCK, PLAN_VERSION } from "@/lib/programs";
@@ -184,8 +184,11 @@ describe.skipIf(!URI)("service integration", () => {
     expect(saved?.sets).toMatchObject([log]);
 
     const slugs = ["dumbbell-floor-press", "goblet-squat"];
-    expect(await getLastWeights(id, slugs)).toEqual({ "dumbbell-floor-press": 7.5 });
-    expect(await getLastWeights(d(), slugs)).toEqual({});
+    const planned = day.exercises.find((e) => e.slug === "dumbbell-floor-press")!;
+    expect(await getLastLifts(id, slugs)).toEqual({
+      "dumbbell-floor-press": { kg: 7.5, everySet: planned.sets === 1, minReps: 12, repsPlanned: planned.reps },
+    });
+    expect(await getLastLifts(d(), slugs)).toEqual({});
   });
 
   it("records rest days with empty results", async () => {

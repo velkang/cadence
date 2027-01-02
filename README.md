@@ -68,7 +68,10 @@ pnpm test   # set MONGODB_URI to include integration tests
   accessories rotate weekly. It also sets its own rest times (60–120s).
 - **Dumbbell weights**: each dumbbell exercise shows how many kg to lift. It starts from
   the estimates in `src/lib/dumbbell-loads.ts`, which a 20 kg set can make, then shows
-  the weight you logged last time.
+  the weight you logged last time. Get every rep on every set and it moves up one step,
+  except in a deload week, which never counts towards moving up.
+- **Strength**: Progress charts the best logged set of each workout for every exercise,
+  and marks new bests. Weight and reps are combined with Epley's formula.
 - **Engineered sessions**: every exercise is classified by movement pattern
   (squat, hinge, lunge, push-h/v, pull-h/v, thrust, core, arms, raise, calf,
   carry) and class (compound/isolation). Day templates fill ordered slots — main

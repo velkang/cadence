@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/identity";
 import { getState, getProgress } from "@/lib/repo";
 import { getProgram } from "@/lib/programs";
 import { workoutAfterRest } from "@/lib/progress";
+import { strengthHistory } from "@/lib/strength";
 import { StationHeader, PlatformNav, DesktopNav } from "@/components/app-shell";
 import { ProgressClient, type ProgressWorkoutDay } from "@/components/progress-client";
 
@@ -74,6 +75,7 @@ export default async function ProgressPage() {
           programName={program?.name ?? state.profile.programSlug}
           totalBlockDays={program?.days.length ?? 28}
           days={days}
+          strength={strengthHistory(progress.days)}
         />
       </main>
       <PlatformNav />
